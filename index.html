@@ -173,6 +173,32 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min
 .ai-result .ri{padding:6px 0;border-bottom:0.5px solid var(--border);}
 .ai-result .ri:last-child{border:none;}
 
+/* Univers Cuisine / Pâtisserie */
+.univ-bar{display:flex;gap:6px;padding:10px 16px 0;}
+.ubtn{display:flex;align-items:center;gap:5px;padding:6px 14px;font-size:12px;font-weight:500;border:0.5px solid var(--border2);border-radius:50px;cursor:pointer;background:var(--bg2);color:var(--text2);font-family:'DM Sans',sans-serif;}
+.ubtn.sel{border-color:var(--green);background:var(--green);color:#fff;}
+.upill{font-size:10px;font-weight:500;padding:2px 7px;border-radius:20px;display:inline-flex;align-items:center;gap:3px;}
+.upill.cuisine{background:#FDF1E4;color:#9A5B13;}
+.upill.patisserie{background:#FBE9F1;color:#9B2F63;}
+@media(prefers-color-scheme:dark){.upill.cuisine{background:#3A2A16;color:#F0B774;}.upill.patisserie{background:#3A1A2A;color:#EE9CC2;}}
+.sheet-lbl{font-size:10px;font-weight:500;letter-spacing:0.08em;text-transform:uppercase;color:var(--text3);margin:4px 0 6px;}
+
+/* Dictée d'une recette complète */
+.dict-sec{border:0.5px solid var(--border);border-radius:var(--r);padding:10px 12px;margin-bottom:10px;background:var(--bg2);}
+.dict-sec.active{border-color:var(--green);box-shadow:0 0 0 3px var(--gl);}
+.dict-hd{display:flex;align-items:center;gap:8px;margin-bottom:6px;}
+.dict-hd .n{width:20px;height:20px;border-radius:50%;background:var(--green);color:#fff;font-size:11px;font-weight:500;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.dict-hd .t{font-size:13px;font-weight:500;flex:1;}
+.dict-hd .mic-btn{margin-left:0;}
+.dict-sec textarea,.dict-sec input[type=text]{width:100%;font-size:13px;border:0.5px solid var(--border);border-radius:8px;padding:7px 9px;background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;resize:vertical;margin-bottom:0 !important;}
+.dict-sec textarea{min-height:70px;}
+.dict-help{font-size:11px;color:var(--text3);font-style:italic;margin-top:5px;line-height:1.4;}
+.ing-prev{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;}
+.ing-prev span{font-size:11px;padding:2px 8px;border-radius:20px;background:var(--bg);border:0.5px solid var(--border);color:var(--text2);}
+.ing-prev b{color:var(--gd);font-weight:500;}
+.row2{display:flex;gap:8px;}
+.row2>*{flex:1;}
+
 .empty{text-align:center;padding:3rem 1rem;color:var(--text3);}
 .empty i{font-size:36px;display:block;margin-bottom:10px;}
 .nobases{font-size:12px;color:var(--text3);font-style:italic;}
@@ -192,6 +218,12 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min
 <div class="tabs-wrap">
   <button class="tab active" id="tab-r" onclick="switchTab('recettes')">Recettes <span class="badge" id="br">0</span></button>
   <button class="tab" id="tab-b" onclick="switchTab('bases')">Bases <span class="badge" id="bb">0</span></button>
+</div>
+
+<div class="univ-bar" id="univBar">
+  <button class="ubtn sel" data-u="tout" onclick="setUnivFilter('tout')">Tout</button>
+  <button class="ubtn" data-u="cuisine" onclick="setUnivFilter('cuisine')"><i class="ti ti-tools-kitchen-2"></i> Cuisine</button>
+  <button class="ubtn" data-u="patisserie" onclick="setUnivFilter('patisserie')"><i class="ti ti-cake"></i> Pâtisserie</button>
 </div>
 
 <div class="controls">
@@ -218,10 +250,17 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min
       <button class="type-btn sel" id="optR" onclick="selType('recette')"><i class="ti ti-book"></i> Recette</button>
       <button class="type-btn" id="optB" onclick="selType('base')"><i class="ti ti-building-community"></i> Base</button>
     </div>
+    <div class="type-row">
+      <button class="type-btn sel" id="optUC" onclick="selUniv('cuisine')"><i class="ti ti-tools-kitchen-2"></i> Cuisine</button>
+      <button class="type-btn" id="optUP" onclick="selUniv('patisserie')"><i class="ti ti-cake"></i> Pâtisserie</button>
+    </div>
     <input type="text" id="newName" placeholder="Nom…" onkeydown="if(event.key==='Enter')confirmAdd()">
     <div style="text-align:center;margin:4px 0 8px;">
       <span style="font-size:12px;color:var(--text3);">ou</span>
     </div>
+    <button onclick="closeAdd();openDict();" style="width:100%;display:flex;align-items:center;justify-content:center;gap:8px;padding:11px;font-size:13px;font-weight:500;border:1.5px dashed var(--gb);border-radius:var(--r);background:var(--gl);color:var(--gd);cursor:pointer;font-family:'DM Sans',sans-serif;margin-bottom:8px;">
+      <i class="ti ti-microphone"></i> Dicter une recette complète
+    </button>
     <button onclick="closeAdd();openAI();" style="width:100%;display:flex;align-items:center;justify-content:center;gap:8px;padding:11px;font-size:13px;font-weight:500;border:1.5px dashed var(--gb);border-radius:var(--r);background:var(--gl);color:var(--gd);cursor:pointer;font-family:'DM Sans',sans-serif;margin-bottom:8px;">
       <i class="ti ti-scan"></i> Importer via IA
     </button>
@@ -241,6 +280,10 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min
     <div class="type-row">
       <button class="type-btn sel" id="aiOptR" onclick="selAIType('recette')"><i class="ti ti-book"></i> Recette</button>
       <button class="type-btn" id="aiOptB" onclick="selAIType('base')"><i class="ti ti-building-community"></i> Base</button>
+    </div>
+    <div class="type-row">
+      <button class="type-btn sel" id="aiOptUC" onclick="selUniv('cuisine')"><i class="ti ti-tools-kitchen-2"></i> Cuisine</button>
+      <button class="type-btn" id="aiOptUP" onclick="selUniv('patisserie')"><i class="ti ti-cake"></i> Pâtisserie</button>
     </div>
     <div style="display:flex;gap:10px;margin-bottom:12px;">
       <label style="flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;padding:20px 12px;border:1.5px dashed var(--border2);border-radius:var(--rl);cursor:pointer;background:var(--bg2);">
@@ -274,6 +317,61 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min
   </div>
 </div>
 
+<!-- DICTÉE RECETTE COMPLÈTE -->
+<div class="overlay" id="dictSheet">
+  <div class="sheet">
+    <div class="handle"></div>
+    <h2><i class="ti ti-microphone" style="font-size:20px;vertical-align:-3px;margin-right:6px"></i>Dicter une recette</h2>
+    <p>Appuyez sur le micro de chaque partie et parlez. Tout reste modifiable au clavier avant de créer la fiche.</p>
+    <div class="type-row">
+      <button class="type-btn sel" id="dOptR" onclick="selDictType('recette')"><i class="ti ti-book"></i> Recette</button>
+      <button class="type-btn" id="dOptB" onclick="selDictType('base')"><i class="ti ti-building-community"></i> Base</button>
+    </div>
+    <div class="type-row">
+      <button class="type-btn sel" id="dOptUC" onclick="selUniv('cuisine')"><i class="ti ti-tools-kitchen-2"></i> Cuisine</button>
+      <button class="type-btn" id="dOptUP" onclick="selUniv('patisserie')"><i class="ti ti-cake"></i> Pâtisserie</button>
+    </div>
+
+    <div class="dict-sec" id="ds-name">
+      <div class="dict-hd"><span class="n">1</span><span class="t">Nom de la recette</span>
+        <button class="mic-btn" onclick="dictField('d-name',this,'name')" title="Dicter le nom"><i class="ti ti-microphone"></i></button></div>
+      <input type="text" id="d-name" placeholder="Ex. Crème vanillée">
+    </div>
+
+    <div class="dict-sec" id="ds-portions">
+      <div class="dict-hd"><span class="n">2</span><span class="t">Portions / rendement</span>
+        <button class="mic-btn" onclick="dictField('d-portions',this,'portions')" title="Dicter les portions"><i class="ti ti-microphone"></i></button></div>
+      <input type="text" id="d-portions" placeholder="Ex. 10 personnes, 1,2 kg…">
+    </div>
+
+    <div class="dict-sec" id="ds-ings">
+      <div class="dict-hd"><span class="n">3</span><span class="t">Ingrédients</span>
+        <button class="mic-btn" onclick="dictField('d-ings',this,'ings')" title="Dicter les ingrédients"><i class="ti ti-microphone"></i></button></div>
+      <textarea id="d-ings" placeholder="Un ingrédient par ligne&#10;500 g de lait&#10;110 g de sucre" oninput="previewIngs()"></textarea>
+      <div class="ing-prev" id="d-ings-prev"></div>
+      <div class="dict-help">Marquez une petite pause entre chaque ingrédient, ou dites « ingrédient suivant ». Ex. : « cinq cents grammes de lait » · « une demi gousse de vanille ».</div>
+    </div>
+
+    <div class="dict-sec" id="ds-steps">
+      <div class="dict-hd"><span class="n">4</span><span class="t">Progression</span>
+        <button class="mic-btn" onclick="dictField('d-steps',this,'steps')" title="Dicter la progression"><i class="ti ti-microphone"></i></button></div>
+      <textarea id="d-steps" placeholder="Une étape par ligne"></textarea>
+      <div class="dict-help">Dites « étape suivante » pour passer à l'étape d'après.</div>
+    </div>
+
+    <div class="dict-sec" id="ds-notes">
+      <div class="dict-hd"><span class="n">5</span><span class="t">Notes & astuces <span style="color:var(--text3);font-weight:400">(facultatif)</span></span>
+        <button class="mic-btn" onclick="dictField('d-notes',this,'notes')" title="Dicter les notes"><i class="ti ti-microphone"></i></button></div>
+      <textarea id="d-notes" style="min-height:50px"></textarea>
+    </div>
+
+    <div class="sheet-actions">
+      <button class="btn-del" onclick="closeDict()">Annuler</button>
+      <button class="btn-save" onclick="confirmDict()"><i class="ti ti-check"></i> Créer la fiche</button>
+    </div>
+  </div>
+</div>
+
 <script>
 const ALPHA='ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
 const WORKER_URL='https://frosty-brook-7909.nicolas1265.workers.dev';
@@ -290,10 +388,64 @@ let db=JSON.parse(localStorage.getItem('rdb5')||'null')||{
   recettes:[{id:1,type:'recette',name:'Boeuf bourguignon',photo:null,fiche:{portions:'6',temps_prep:'30 min',temps_cuisson:'2h30',difficulte:'Moyen',categorie:'Plat',origine:'Bourgogne'},ingredients:[{qty:'1.5',unit:'kg',name:'Boeuf paleron'},{qty:'75',unit:'cl',name:'Vin rouge'},{qty:'200',unit:'g',name:'Lardons'}],steps:['Mariner la viande 12h dans le vin.','Faire dorer, déglacer avec la marinade.','Cuire à feu doux 2h30.'],bases:[2],notes:'Meilleur réchauffé.'}],
   bases:[{id:2,type:'base',name:'Fond brun de veau',photo:null,fiche:{portions:'2L',temps_prep:'20 min',temps_cuisson:'4h',difficulte:'Moyen',categorie:'Fond',origine:'Classique'},ingredients:[{qty:'1.5',unit:'kg',name:'Os de veau'},{qty:'200',unit:'g',name:'Garniture'}],steps:['Rôtir les os à 200°C.','Mouiller, cuire 4h à frémissement.'],notes:'Congèle bien.'}]
 };
+// Recette ajoutée une seule fois (identifiant fixe → pas de doublon entre appareils via Drive)
+(function seedCremeVanillee(){
+  const SEED_ID=900001;
+  try{if(localStorage.getItem('seed_'+SEED_ID))return;localStorage.setItem('seed_'+SEED_ID,'1');}catch(e){return;}
+  const exists=[...db.recettes,...db.bases].some(r=>r.id===SEED_ID||/crème vanillée façon crème brûlée/i.test(r.name||''));
+  if(exists)return;
+  db.bases.push({id:SEED_ID,type:'base',name:'Crème vanillée façon crème brûlée (sans cuisson)',photo:null,
+    fiche:{univers:'patisserie',portions:'≈ 1,2 kg',temps_prep:'',temps_cuisson:'',difficulte:'Facile',categorie:'Crème',origine:''},
+    ingredients:[{qty:'500',unit:'g',name:'Lait'},{qty:'500',unit:'g',name:'Crème liquide'},{qty:'110',unit:'g',name:'Sucre'},{qty:'2/3',unit:'g',name:'Pectine X58'},{qty:'100',unit:'g',name:"Jaune d'œuf"},{qty:'1/2',unit:'pièce',name:'Gousse de vanille'}],
+    steps:['Chauffer la crème, le lait et la vanille grattée.','À 50 °C, incorporer le mélange sucre et pectine X58 en pluie, donner un bouillon.',"Retirer du feu et verser les jaunes d'œufs en filet tout en remuant. Mouler."],
+    notes:'Recette sans cuisson finale (pas de four) — prise directement au moulage.'});
+  localStorage.setItem('rdb5',JSON.stringify(db));
+})();
 nextId=Math.max(...db.recettes.map(r=>r.id),...db.bases.map(b=>b.id),0)+1;
 
 function saveLocal(){localStorage.setItem('rdb5',JSON.stringify(db));}
-function allItems(){return tab==='recettes'?db.recettes:db.bases;}
+
+// ─── UNIVERS CUISINE / PÂTISSERIE ──────────────────────
+let newUniv='cuisine', univFilter='tout';
+try{univFilter=localStorage.getItem('univFilter')||'tout';}catch(e){}
+const UNIV_LBL={cuisine:'Cuisine',patisserie:'Pâtisserie'};
+const CATS={
+  cuisine:{recette:['Entrée','Plat','Garniture','Dessert','Apéritif','Sauce','Pain','Boisson','Autre'],
+           base:['Fond','Sauce mère','Pâte','Crème','Marinade','Coulis','Autre']},
+  patisserie:{recette:['Entremets','Tarte','Petit gâteau','Dessert à l\'assiette','Viennoiserie','Biscuit / Cookie','Glace / Sorbet','Chocolat / Confiserie','Autre'],
+              base:['Pâte','Biscuit','Crème','Mousse','Insert','Glaçage','Meringue','Coulis','Autre']}
+};
+function univOf(r){const u=r&&r.fiche&&r.fiche.univers;return u==='patisserie'||u==='cuisine'?u:(r&&r.fiche&&r.fiche.categorie==='Dessert'?'patisserie':'cuisine');}
+function catsFor(univ,type){return CATS[univ][type==='base'?'base':'recette'];}
+function defaultCat(univ,type){return type==='base'?(univ==='patisserie'?'Crème':'Fond'):(univ==='patisserie'?'Entremets':'Plat');}
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function setUnivFilter(u){
+  univFilter=u;try{localStorage.setItem('univFilter',u);}catch(e){}
+  document.querySelectorAll('#univBar .ubtn').forEach(b=>b.classList.toggle('sel',b.dataset.u===u));
+  openId=null;renderAll();
+}
+function selUniv(u){
+  newUniv=u;
+  [['optUC','optUP'],['aiOptUC','aiOptUP'],['dOptUC','dOptUP']].forEach(([c,p])=>{
+    const ec=document.getElementById(c),ep=document.getElementById(p);
+    if(ec)ec.classList.toggle('sel',u==='cuisine');if(ep)ep.classList.toggle('sel',u==='patisserie');
+  });
+}
+function upUniv(id,v){
+  const r=getItem(id);if(!r)return;
+  r.fiche.univers=v;
+  if(!catsFor(v,r.type).includes(r.fiche.categorie))r.fiche.categorie=defaultCat(v,r.type);
+  saveLocal();refreshBody(r);
+  const card=document.getElementById('card-'+id);
+  if(card){const p=card.querySelector('.upill');if(p){p.className='upill '+v;p.innerHTML=univIcon(v)+UNIV_LBL[v];}}
+}
+function univIcon(u){return u==='patisserie'?'<i class="ti ti-cake"></i>':'<i class="ti ti-tools-kitchen-2"></i>';}
+function ensureVisible(u){if(univFilter!=='tout'&&univFilter!==u){univFilter=u;try{localStorage.setItem('univFilter',u);}catch(e){}document.querySelectorAll('#univBar .ubtn').forEach(b=>b.classList.toggle('sel',b.dataset.u===u));}}
+function syncTabsUI(){document.getElementById('tab-r').classList.toggle('active',tab==='recettes');document.getElementById('tab-b').classList.toggle('active',tab==='bases');document.getElementById('fabLbl').textContent=tab==='recettes'?'Nouvelle recette':'Nouvelle base';}
+function startUniv(){return univFilter==='patisserie'?'patisserie':'cuisine';}
+
+function allItems(){const arr=tab==='recettes'?db.recettes:db.bases;return univFilter==='tout'?arr:arr.filter(r=>univOf(r)===univFilter);}
+function countU(arr){return univFilter==='tout'?arr.length:arr.filter(r=>univOf(r)===univFilter).length;}
 function getItem(id){return [...db.recettes,...db.bases].find(r=>r.id===id);}
 function norm1(n){return n.replace(/^(Le |La |Les |L'|l')/i,'').charAt(0).toUpperCase();}
 function getSorted(arr){return [...arr].sort((a,b)=>a.name.localeCompare(b.name,'fr'));}
@@ -328,8 +480,8 @@ function importDB(input){
 function switchTab(t){tab=t;openId=null;document.getElementById('tab-r').classList.toggle('active',t==='recettes');document.getElementById('tab-b').classList.toggle('active',t==='bases');document.getElementById('fabLbl').textContent=t==='recettes'?'Nouvelle recette':'Nouvelle base';document.getElementById('searchInput').value='';renderAll();}
 
 function renderAll(){
-  document.getElementById('br').textContent=db.recettes.length;
-  document.getElementById('bb').textContent=db.bases.length;
+  document.getElementById('br').textContent=countU(db.recettes);
+  document.getElementById('bb').textContent=countU(db.bases);
   const q=document.getElementById('searchInput').value.toLowerCase().trim();
   const filtered=getSorted(q?allItems().filter(r=>r.name.toLowerCase().includes(q)):allItems());
   const used=new Set(getSorted(allItems()).map(r=>norm1(r.name)));
@@ -368,6 +520,7 @@ function buildCard(r){
           <span class="rtag"><i class="ti ti-users"></i>${r.fiche.portions||'—'}</span>
           <span class="rtag"><i class="ti ti-clock"></i>${r.fiche.temps_cuisson||'—'}</span>
           <span class="rtag"><i class="ti ti-tag"></i>${r.fiche.categorie||'—'}</span>
+          <span class="upill ${univOf(r)}">${univIcon(univOf(r))}${UNIV_LBL[univOf(r)]}</span>
           ${lbases}
         </div>
       </div>
@@ -383,9 +536,9 @@ function buildCard(r){
 
 function buildBody(r){
   const ings=(r.ingredients||[]).map((ing,i)=>`<li class="ing-row">
-    <input type="number" value="${ing.qty}" placeholder="Qté" oninput="upIng(${r.id},${i},'qty',this.value)">
-    <input type="text" value="${ing.unit}" placeholder="Unité" oninput="upIng(${r.id},${i},'unit',this.value)">
-    <input type="text" value="${ing.name}" placeholder="Ingrédient" oninput="upIng(${r.id},${i},'name',this.value)">
+    <input type="text" inputmode="decimal" value="${esc(ing.qty)}" placeholder="Qté" oninput="upIng(${r.id},${i},'qty',this.value)">
+    <input type="text" value="${esc(ing.unit)}" placeholder="Unité" oninput="upIng(${r.id},${i},'unit',this.value)">
+    <input type="text" value="${esc(ing.name)}" placeholder="Ingrédient" oninput="upIng(${r.id},${i},'name',this.value)">
     <button class="btn-xs" onclick="remIng(${r.id},${i})"><i class="ti ti-x"></i></button>
   </li>`).join('');
   const steps=(r.steps||[]).map((s,i)=>`<div class="step-row">
@@ -397,7 +550,9 @@ function buildBody(r){
     </div>
   </div>`).join('');
   const photoC=r.photo?`<img src="${r.photo}" alt=""><div class="photo-ov"><i class="ti ti-camera"></i></div>`:`<i class="ti ti-camera" style="font-size:26px;color:var(--text3)"></i><span style="font-size:12px;color:var(--text3)">Toucher pour ajouter</span>`;
-  const cats=r.type==='base'?['Fond','Sauce mère','Pâte','Crème','Marinade','Coulis','Autre']:['Entrée','Plat','Dessert','Apéritif','Sauce','Pain','Boisson','Autre'];
+  const univ=univOf(r);
+  const cats=[...catsFor(univ,r.type)];
+  if(r.fiche.categorie&&!cats.includes(r.fiche.categorie))cats.unshift(r.fiche.categorie);
   let basesBlock='';
   if(r.type==='recette'){
     const linked=r.bases||[];
@@ -412,6 +567,7 @@ function buildBody(r){
       <div>
         <div class="sec" style="margin-top:0">Fiche technique</div>
         <table class="ftable">
+          <tr><td>Univers</td><td><select onchange="upUniv(${r.id},this.value)"><option value="cuisine"${univ==='cuisine'?' selected':''}>Cuisine</option><option value="patisserie"${univ==='patisserie'?' selected':''}>Pâtisserie</option></select></td></tr>
           <tr><td>${r.type==='base'?'Rendement':'Portions'}</td><td><input type="text" value="${r.fiche.portions}" oninput="upF(${r.id},'portions',this.value)"></td></tr>
           <tr><td>Prép.</td><td><input type="text" value="${r.fiche.temps_prep}" oninput="upF(${r.id},'temps_prep',this.value)"></td></tr>
           <tr><td>Cuisson</td><td><input type="text" value="${r.fiche.temps_cuisson}" oninput="upF(${r.id},'temps_cuisson',this.value)"></td></tr>
@@ -523,36 +679,227 @@ function dictate(elId,onText,btn){
   activeRec=rr;
 }
 
+// ─── DICTÉE D'UNE RECETTE COMPLÈTE ─────────────────────
+let dictType='recette', dictRec=null;
+const NUM_WORDS={'un':1,'une':1,'deux':2,'trois':3,'quatre':4,'cinq':5,'six':6,'sept':7,'huit':8,'neuf':9,'dix':10,'onze':11,'douze':12,'treize':13,'quatorze':14,'quinze':15,'seize':16,'vingt':20,'trente':30,'quarante':40,'cinquante':50,'soixante':60,'cent':100,'deux cents':200,'trois cents':300,'quatre cents':400,'cinq cents':500,'mille':1000};
+const UNITS=[
+  [/^(kilogrammes?|kilos?|kgs?)(?=[\s.,]|$)/i,'kg'],
+  [/^(milligrammes?|mg)(?=[\s.,]|$)/i,'mg'],
+  [/^(grammes?|gr|g)(?=[\s.,]|$)/i,'g'],
+  [/^(décilitres?|decilitres?|dl)(?=[\s.,]|$)/i,'dl'],
+  [/^(centilitres?|cl)(?=[\s.,]|$)/i,'cl'],
+  [/^(millilitres?|ml)(?=[\s.,]|$)/i,'ml'],
+  [/^(litres?|l)(?=[\s.,]|$)/i,'L'],
+  [/^(cuillères? à soupe|cuillerées? à soupe|c\.? ?à\.? ?s\.?|cas)(?=[\s.,]|$)/i,'c. à s.'],
+  [/^(cuillères? à café|cuillerées? à café|c\.? ?à\.? ?c\.?|cac)(?=[\s.,]|$)/i,'c. à c.'],
+  [/^(pincées?)(?=[\s.,]|$)/i,'pincée'],
+  [/^(pièces?|pcs?)(?=[\s.,]|$)/i,'pièce'],
+  [/^(feuilles?)(?=[\s.,]|$)/i,'feuille'],
+  [/^(gousses?)(?=[\s.,]|$)/i,'gousse'],
+  [/^(bottes?)(?=[\s.,]|$)/i,'botte'],
+  [/^(tranches?)(?=[\s.,]|$)/i,'tranche'],
+  [/^(sachets?)(?=[\s.,]|$)/i,'sachet'],
+  [/^(branches?)(?=[\s.,]|$)/i,'branche'],
+  [/^(brins?)(?=[\s.,]|$)/i,'brin'],
+  [/^(bâtons?|batons?)(?=[\s.,]|$)/i,'bâton']
+];
+function cap1(s){s=(s||'').trim();return s?s.charAt(0).toUpperCase()+s.slice(1):s;}
+function parseIng(line){
+  let s=(line||'').replace(/^[\s\-–•·*]+/,'').trim();
+  if(!s)return null;
+  let qty='',unit='';
+  // demi / moitié
+  s=s.replace(/^(une?\s+)?demie?[\s-]+/i,'1/2 ').replace(/^(la\s+)?moitié\s+d['’e]\s*/i,'1/2 ');
+  let m=s.match(/^(\d+(?:[.,]\d+)?(?:\s*(?:\/|à|-)\s*\d+(?:[.,]\d+)?)?)\s*/);
+  if(m){qty=m[1].replace(/\s+/g,' ');s=s.slice(m[0].length);}
+  else{
+    const words=Object.keys(NUM_WORDS).sort((a,b)=>b.length-a.length).join('|');
+    const wm=s.match(new RegExp('^('+words+')(?=\\s)\\s*','i'));
+    if(wm){qty=String(NUM_WORDS[wm[1].toLowerCase()]);s=s.slice(wm[0].length);}
+  }
+  if(qty){
+    for(const [re,u] of UNITS){const um=s.match(re);if(um){unit=u;s=s.slice(um[0].length).trim();break;}}
+    const dm=s.match(/^et\s+demie?\s*/i);
+    if(dm&&/^\d+$/.test(qty)){qty=String(parseInt(qty)+0.5).replace('.',',');s=s.slice(dm[0].length);}
+    s=s.replace(/^(de la\s+|de l['’]\s*|du\s+|des\s+|de\s+|d['’]\s*)/i,'');
+  }
+  return {qty,unit,name:cap1(s.replace(/[.\s]+$/,''))};
+}
+function splitIngLines(t){return (t||'').replace(/\s+(?:et|puis)\s+(?=\d)/gi,'\n').split('\n');}
+function previewIngs(){
+  const el=document.getElementById('d-ings-prev');if(!el)return;
+  const items=splitIngLines(document.getElementById('d-ings').value).map(parseIng).filter(Boolean);
+  el.innerHTML=items.map(i=>`<span>${i.qty||i.unit?`<b>${esc((i.qty+' '+i.unit).trim())}</b> `:''}${esc(i.name)}</span>`).join('');
+}
+const ING_NEXT=/\s*\b(?:ingrédients? suivants?|ingredients? suivants?|suivant|ensuite)\b[\s,.]*/gi;
+const STEP_NEXT=/\s*(?:étapes? suivantes?|etapes? suivantes?|nouvelles? étapes?|nouvelles? etapes?|prochaines? étapes?|prochaines? etapes?|étape d'après|etape d'apres|point suivant)[\s,.]*/gi;
+function tidyLines(v){return v.replace(/[ \t]+\n/g,'\n').replace(/\n[ \t]+/g,'\n').replace(/\n{2,}/g,'\n');}
+function dictField(elId,btn,mode){
+  const wasSame=dictRec&&dictRec.el===elId;
+  stopDict();
+  if(wasSame)return;
+  const el=document.getElementById(elId);if(!el)return;
+  btn.classList.add('rec');
+  const sec=el.closest('.dict-sec');if(sec)sec.classList.add('active');
+  const rr=startRecorder(chunk=>{
+    if(mode==='name'){el.value=cap1(chunk.replace(/[.]+$/,''));}
+    else if(mode==='portions'){el.value=chunk.replace(/[.]+$/,'');}
+    else if(mode==='ings'){
+      let add=chunk.replace(ING_NEXT,'\n').replace(/\s*,\s*(?=\d)/g,'\n').replace(/\s+(?:et|puis)\s+(?=\d|une?\s|deux\s|trois\s|quatre\s|cinq\s|six\s|sept\s|huit\s|neuf\s|dix\s|demi)/gi,'\n');
+      let v=el.value.replace(/[ \t]+$/,'');
+      if(v&&!v.endsWith('\n'))v+='\n';
+      el.value=tidyLines(v+add.replace(/^\n+/,''));
+      previewIngs();
+    }
+    else if(mode==='steps'){
+      let add=chunk.replace(STEP_NEXT,'\n');
+      let v=el.value.replace(/[ \t]+$/,'');
+      if(v&&!v.endsWith('\n')&&!add.startsWith('\n'))v+=' ';
+      el.value=tidyLines(v+add).replace(/^\n+/,'');
+    }
+    else{let v=el.value.replace(/\s+$/,'');el.value=(v?v+' ':'')+chunk;}
+    el.scrollTop=el.scrollHeight;
+  },()=>{btn.classList.remove('rec');if(sec)sec.classList.remove('active');if(dictRec&&dictRec.el===elId)dictRec=null;});
+  if(!rr){btn.classList.remove('rec');if(sec)sec.classList.remove('active');return;}
+  dictRec={el:elId,stop:rr.stop,btn,sec};
+}
+function stopDict(){if(dictRec){const d=dictRec;dictRec=null;d.stop();d.btn.classList.remove('rec');if(d.sec)d.sec.classList.remove('active');}}
+function selDictType(t){dictType=t;document.getElementById('dOptR').classList.toggle('sel',t==='recette');document.getElementById('dOptB').classList.toggle('sel',t==='base');}
+function openDict(){
+  ['d-name','d-portions','d-ings','d-steps','d-notes'].forEach(i=>document.getElementById(i).value='');
+  previewIngs();selDictType(tab==='bases'?'base':'recette');selUniv(startUniv());
+  document.getElementById('dictSheet').classList.add('open');
+}
+function closeDict(){stopDict();document.getElementById('dictSheet').classList.remove('open');}
+function confirmDict(){
+  stopDict();
+  const name=cap1(document.getElementById('d-name').value);
+  if(!name){alert('Donnez un nom à la recette (étape 1).');return;}
+  const ings=splitIngLines(document.getElementById('d-ings').value).map(parseIng).filter(Boolean);
+  const steps=document.getElementById('d-steps').value.split('\n').map(s=>cap1(s)).filter(Boolean);
+  const r={id:nextId++,type:dictType,name,photo:null,
+    fiche:{univers:newUniv,portions:document.getElementById('d-portions').value.trim(),temps_prep:'',temps_cuisson:'',difficulte:'Facile',categorie:defaultCat(newUniv,dictType),origine:''},
+    ingredients:ings.length?ings:[{qty:'',unit:'',name:''}],steps:steps.length?steps:[''],
+    bases:dictType==='recette'?[]:undefined,notes:cap1(document.getElementById('d-notes').value)};
+  if(dictType==='recette')db.recettes.push(r);else db.bases.push(r);
+  openId=r.id;tab=dictType==='base'?'bases':'recettes';ensureVisible(newUniv);syncTabsUI();
+  save();document.getElementById('dictSheet').classList.remove('open');renderAll();
+  setTimeout(()=>{const el=document.getElementById('card-'+r.id);if(el)el.scrollIntoView({behavior:'smooth',block:'center'});},100);
+  showToast('✓ Fiche créée — vérifiez les catégories et les temps',3000);
+}
+
+// ─── FICHE TECHNIQUE IMPRIMABLE ────────────────────────
+function buildPrintHTML(r){
+  const f=r.fiche||{};
+  const univ=univOf(r);
+  const sub=(r.type==='base'?'Recette de base ':'Recette ')+(univ==='patisserie'?'pâtisserie':'cuisine')+(f.categorie&&f.categorie!=='Autre'?' · '+f.categorie:'');
+  const meta=[
+    f.portions?[(r.type==='base'?'Rendement':'Portions'),f.portions]:null,
+    f.temps_prep?['Préparation',f.temps_prep]:null,
+    f.temps_cuisson?['Cuisson',f.temps_cuisson]:null,
+    f.difficulte?['Difficulté',f.difficulte]:null,
+    f.origine?['Origine',f.origine]:null
+  ].filter(Boolean);
+  const metaHTML=meta.length?`<div class="meta">${meta.map(([k,v])=>`<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}</div>`:'';
+  const ings=(r.ingredients||[]).filter(i=>(i.name||'').trim()||(i.qty||'').toString().trim());
+  const ingHTML=ings.map(i=>{const q=((i.qty||'')+' '+(i.unit||'')).trim();return `<li><span class="dash">–</span>${q?`<b>${esc(q)}</b>`:''}<span>${esc(i.name)}</span></li>`;}).join('');
+  const steps=(r.steps||[]).filter(s=>(s||'').trim());
+  const stepHTML=steps.length>1
+    ?`<ol class="steps">${steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol>`
+    :`<p class="step1">${esc(steps[0]||'')}</p>`;
+  const bases=r.type==='recette'?(r.bases||[]).map(getItem).filter(Boolean):[];
+  const basesHTML=bases.length?`<h2>Bases utilisées</h2><ul class="bases">${bases.map(b=>`<li><span class="dash">–</span><span>${esc(b.name)}</span></li>`).join('')}</ul>`:'';
+  const notes=(r.notes||'').trim();
+  const photo=r.photo?`<div class="photo"><img src="${r.photo}" alt=""></div>`:'';
+  const date=new Date().toLocaleDateString('fr-FR',{month:'long',year:'numeric'});
+  return `<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fiche technique — ${esc(r.name)}</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=Playfair+Display:wght@600;700&family=DM+Sans:ital,wght@0,400;0,500;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+@page{size:A4;margin:14mm 17mm 12mm;}
+*{box-sizing:border-box;margin:0;padding:0;}
+html{background:#E9E6DF;}
+body{font-family:'DM Sans',Arial,sans-serif;color:#23231F;font-size:10.5pt;line-height:1.5;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+.bar{position:sticky;top:0;display:flex;justify-content:center;gap:8px;padding:10px;background:#0F4D35;}
+.bar button{font:500 13px 'DM Sans',sans-serif;padding:8px 16px;border-radius:50px;border:none;cursor:pointer;background:#fff;color:#0F4D35;}
+.bar button.ghost{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.5);}
+.page{width:210mm;min-height:297mm;margin:16px auto;background:#fff;padding:14mm 17mm 12mm;display:flex;flex-direction:column;box-shadow:0 4px 24px rgba(0,0,0,.12);}
+.brand{text-align:center;padding-bottom:5mm;}
+.brand .orn{color:#1D9E75;font-size:8pt;letter-spacing:.4em;}
+.brand .name{font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;font-size:17pt;letter-spacing:.24em;text-transform:uppercase;color:#0F4D35;line-height:1.1;margin-top:1mm;}
+.brand .name em{display:block;font-style:italic;font-weight:600;letter-spacing:.12em;text-transform:none;font-size:15pt;color:#1D9E75;}
+hr{border:none;border-top:0.6pt solid #CFCBC2;}
+.head{text-align:center;padding:6mm 0 5mm;}
+.label{font-size:8.5pt;letter-spacing:.38em;color:#B07A2A;text-transform:uppercase;margin-bottom:2.5mm;}
+h1{font-family:'Playfair Display',Georgia,serif;font-weight:700;font-size:23pt;line-height:1.18;color:#1E2A26;max-width:150mm;margin:0 auto;}
+.sub{font-size:9.5pt;color:#77736B;margin-top:3mm;}
+.meta{display:flex;justify-content:center;flex-wrap:wrap;gap:0;margin-top:4.5mm;}
+.meta div{padding:0 4.5mm;border-left:0.6pt solid #D9D5CC;text-align:center;}
+.meta div:first-child{border-left:none;}
+.meta span{display:block;font-size:7pt;letter-spacing:.14em;text-transform:uppercase;color:#9A968D;}
+.meta b{font-size:10pt;font-weight:500;color:#23231F;}
+.note{font-style:italic;color:#6E6A62;font-size:9.5pt;margin:5mm 0 1mm;white-space:pre-line;}
+h2{font-size:10.5pt;font-weight:700;letter-spacing:.34em;text-transform:uppercase;color:#1E2A26;padding-bottom:2mm;border-bottom:0.9pt solid #1E2A26;margin:7mm 0 3.5mm;}
+.ing-wrap{display:flex;gap:8mm;align-items:flex-start;}
+.ing-wrap ul{flex:1;}
+ul{list-style:none;}
+ul li{display:flex;gap:2.5mm;padding:0.6mm 0;break-inside:avoid;}
+ul li b{font-weight:700;white-space:nowrap;}
+.dash{color:#6E6A62;width:4mm;flex-shrink:0;}
+.photo{width:52mm;flex-shrink:0;}
+.photo img{width:52mm;height:52mm;object-fit:cover;border-radius:2mm;display:block;}
+.steps{list-style:none;counter-reset:s;}
+.steps li{counter-increment:s;position:relative;padding-left:9mm;margin-bottom:2.6mm;break-inside:avoid;}
+.steps li::before{content:counter(s);position:absolute;left:0;top:0.2mm;width:5.5mm;height:5.5mm;border-radius:50%;background:#1D9E75;color:#fff;font-size:8pt;font-weight:700;display:flex;align-items:center;justify-content:center;line-height:1;}
+.step1{white-space:pre-line;}
+.foot{margin-top:auto;padding-top:8mm;}
+.foot .row{display:flex;justify-content:space-between;align-items:flex-end;padding-top:2.5mm;font-size:8pt;color:#8A867D;}
+.foot .t{font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#1E2A26;font-size:8pt;}
+.foot .i{font-style:italic;}
+.foot .u{color:#1D9E75;font-weight:500;}
+@media print{
+  html{background:#fff;}
+  .bar{display:none;}
+  .page{width:auto;min-height:270mm;margin:0;padding:0;box-shadow:none;}
+}
+@media screen and (max-width:820px){.page{width:auto;min-height:0;margin:10px;padding:18px;}.ing-wrap{flex-direction:column-reverse;}.photo,.photo img{width:100%;height:auto;aspect-ratio:1;}}
+</style></head><body>
+<div class="bar"><button onclick="window.print()">Imprimer / Enregistrer en PDF</button><button class="ghost" onclick="window.close()">Fermer</button></div>
+<div class="page">
+  <div class="brand"><div class="orn">✦ ✦ ✦</div><div class="name">Livret de Recettes<em>Artisan</em></div></div>
+  <hr>
+  <div class="head">
+    <div class="label">Fiche technique</div>
+    <h1>${esc(r.name)}</h1>
+    <div class="sub">${esc(sub)}</div>
+    ${metaHTML}
+  </div>
+  <hr>
+  ${notes?`<p class="note">${esc(notes)}</p>`:''}
+  <h2>Ingrédients</h2>
+  <div class="ing-wrap"><ul>${ingHTML||'<li><span class="dash">–</span><span>—</span></li>'}</ul>${photo}</div>
+  ${basesHTML}
+  <h2>Progression</h2>
+  ${stepHTML}
+  <div class="foot"><hr><div class="row">
+    <div><div class="t">Livret de Recettes Artisan</div><div class="i">Fiche technique · ${esc(date)}</div></div>
+    <div class="u">${UNIV_LBL[univ]}${r.type==='base'?' · Base':''}</div>
+  </div></div>
+</div>
+</body></html>`;
+}
 function printItem(id){
   const r=getItem(id);if(!r)return;
-  const ings=(r.ingredients||[]).map(i=>`<li>${i.qty} ${i.unit} ${i.name}</li>`).join('');
-  const steps=(r.steps||[]).map((s,i)=>`<li>${s}</li>`).join('');
-  const photo=r.photo?`<img src="${r.photo}" style="width:200px;height:200px;object-fit:cover;border-radius:8px;float:right;margin:0 0 12px 16px">`:'' ;
   const win=window.open('','_blank');
-  win.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>${r.name}</title>
-  <style>body{font-family:Georgia,serif;max-width:700px;margin:40px auto;color:#1C1C1A;}
-  h1{font-size:28px;margin-bottom:4px;}
-  .meta{font-size:13px;color:#6B6860;margin-bottom:16px;}
-  h2{font-size:15px;text-transform:uppercase;letter-spacing:0.08em;color:#A8A59F;margin:20px 0 8px;}
-  ul,ol{padding-left:20px;} li{margin-bottom:6px;font-size:14px;}
-  .notes{background:#F2F0EB;padding:12px;border-radius:8px;font-size:13px;font-style:italic;}
-  @media print{body{margin:20px;}}</style></head><body>
-  ${photo}
-  <h1>${r.name}</h1>
-  <div class="meta">
-    ${r.fiche.portions?'Portions : '+r.fiche.portions+' &nbsp;·&nbsp; ':''}
-    ${r.fiche.temps_prep?'Prép. : '+r.fiche.temps_prep+' &nbsp;·&nbsp; ':''}
-    ${r.fiche.temps_cuisson?'Cuisson : '+r.fiche.temps_cuisson+' &nbsp;·&nbsp; ':''}
-    ${r.fiche.difficulte?r.fiche.difficulte:''}
-    ${r.fiche.origine?' &nbsp;·&nbsp; '+r.fiche.origine:''}
-  </div>
-  <h2>Ingrédients</h2><ul>${ings}</ul>
-  <h2>Progression</h2><ol>${steps}</ol>
-  ${r.notes?'<h2>Notes</h2><div class="notes">'+r.notes+'</div>':''}
-  </body></html>`);
+  if(!win){alert("Autorisez l'ouverture des fenêtres (pop-up) pour imprimer la fiche.");return;}
+  win.document.write(buildPrintHTML(r));
   win.document.close();
   win.focus();
-  setTimeout(()=>win.print(),400);
+  const go=()=>{try{win.print();}catch(e){}};
+  try{
+    const imgs=[...win.document.images].map(i=>i.complete?Promise.resolve():new Promise(res=>{i.onload=i.onerror=res;}));
+    Promise.race([Promise.all([win.document.fonts.ready,...imgs]),new Promise(res=>setTimeout(res,2500))]).then(()=>setTimeout(go,150));
+  }catch(e){setTimeout(go,800);}
 }
 function toggle(id){openId=openId===id?null:id;renderAll();if(openId)setTimeout(()=>{const el=document.getElementById('card-'+openId);if(el)el.scrollIntoView({behavior:'smooth',block:'nearest'});},50);}
 function upName(id,v){
@@ -596,18 +943,18 @@ function refreshBody(r){const el=document.getElementById('body-'+r.id);if(el)el.
 function trigPhoto(id){document.getElementById('pi-'+id).click();}
 function handlePhoto(id,input){if(!input.files[0])return;const reader=new FileReader();reader.onload=e=>{const r=getItem(id);if(!r)return;r.photo=e.target.result;saveLocal();refreshBody(r);};reader.readAsDataURL(input.files[0]);}
 
-function openAdd(){selType(tab==='bases'?'base':'recette');document.getElementById('addSheet').classList.add('open');setTimeout(()=>document.getElementById('newName').focus(),200);}
+function openAdd(){selType(tab==='bases'?'base':'recette');selUniv(startUniv());document.getElementById('addSheet').classList.add('open');setTimeout(()=>document.getElementById('newName').focus(),200);}
 function closeAdd(){document.getElementById('addSheet').classList.remove('open');document.getElementById('newName').value='';}
 function selType(t){newType=t;document.getElementById('optR').classList.toggle('sel',t==='recette');document.getElementById('optB').classList.toggle('sel',t==='base');}
 function confirmAdd(){
   const name=document.getElementById('newName').value.trim();if(!name)return;
-  const r={id:nextId++,type:newType,name,photo:null,fiche:{portions:'',temps_prep:'',temps_cuisson:'',difficulte:'Facile',categorie:newType==='base'?'Fond':'Plat',origine:''},ingredients:[{qty:'',unit:'',name:''}],steps:[''],bases:newType==='recette'?[]:undefined,notes:''};
+  const r={id:nextId++,type:newType,name,photo:null,fiche:{univers:newUniv,portions:'',temps_prep:'',temps_cuisson:'',difficulte:'Facile',categorie:defaultCat(newUniv,newType),origine:''},ingredients:[{qty:'',unit:'',name:''}],steps:[''],bases:newType==='recette'?[]:undefined,notes:''};
   if(newType==='recette')db.recettes.push(r);else db.bases.push(r);
-  openId=r.id;tab=newType==='base'?'bases':'recettes';save();closeAdd();renderAll();
+  openId=r.id;tab=newType==='base'?'bases':'recettes';ensureVisible(newUniv);syncTabsUI();save();closeAdd();renderAll();
   setTimeout(()=>{const el=document.getElementById('card-'+r.id);if(el)el.scrollIntoView({behavior:'smooth',block:'center'});},100);
 }
 
-function openAI(){clearAI();document.getElementById('aiSheet').classList.add('open');}
+function openAI(){clearAI();selAIType(tab==='bases'?'base':'recette');selUniv(startUniv());document.getElementById('aiSheet').classList.add('open');}
 function closeAI(){document.getElementById('aiSheet').classList.remove('open');clearAI();}
 function selAIType(t){aiType=t;document.getElementById('aiOptR').classList.toggle('sel',t==='recette');document.getElementById('aiOptB').classList.toggle('sel',t==='base');}
 function handleDrop(e){e.preventDefault();document.getElementById('dropZone').classList.remove('drag');const f=e.dataTransfer.files[0];if(f&&f.type.startsWith('image/'))loadImg({files:[f]});}
@@ -695,18 +1042,18 @@ function applyAI(){
   let lastId=null;
   arr.forEach(p=>{
     const r={id:nextId++,type:aiType,name:p.name||'Recette importée',photo:null,
-      fiche:{portions:p.portions||'',temps_prep:p.temps_prep||'',temps_cuisson:p.temps_cuisson||'',difficulte:p.difficulte||'Facile',categorie:p.categorie||(aiType==='base'?'Fond':'Plat'),origine:p.origine||''},
+      fiche:{univers:newUniv,portions:p.portions||'',temps_prep:p.temps_prep||'',temps_cuisson:p.temps_cuisson||'',difficulte:p.difficulte||'Facile',categorie:(p.categorie&&catsFor(newUniv,aiType).includes(p.categorie))?p.categorie:defaultCat(newUniv,aiType),origine:p.origine||''},
       ingredients:p.ingredients||[{qty:'',unit:'',name:''}],steps:p.steps||[''],
       bases:aiType==='recette'?[]:undefined,notes:p.notes||''};
     if(aiType==='recette')db.recettes.push(r);else db.bases.push(r);
     lastId=r.id;
   });
-  openId=lastId;tab=aiType==='base'?'bases':'recettes';
+  openId=lastId;tab=aiType==='base'?'bases':'recettes';ensureVisible(newUniv);syncTabsUI();
   save();closeAI();renderAll();
   setTimeout(()=>{const el=document.getElementById('card-'+lastId);if(el)el.scrollIntoView({behavior:'smooth',block:'center'});},100);
 }
 
-document.querySelectorAll('.overlay').forEach(o=>o.addEventListener('click',e=>{if(e.target===o)o.classList.remove('open');}));
+document.querySelectorAll('.overlay').forEach(o=>o.addEventListener('click',e=>{if(e.target===o){if(o.id==='dictSheet')stopDict();o.classList.remove('open');}}));
 
 // ─── GOOGLE DRIVE ──────────────────────────────────────
 function handleDrive(){
@@ -812,6 +1159,7 @@ function showToast(msg,dur=0){
   if(dur)toastTimer=setTimeout(()=>{t.style.display='none';},dur);
 }
 
+document.querySelectorAll('#univBar .ubtn').forEach(b=>b.classList.toggle('sel',b.dataset.u===univFilter));
 renderAll();
 </script>
 </body>
