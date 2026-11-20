@@ -1192,7 +1192,7 @@ document.querySelectorAll('#univBar .ubtn').forEach(b=>b.classList.toggle('sel',
 renderAll();
 // Fiches techniques issues des enregistrements Instagram (ajoutées une seule fois, identifiants fixes → pas de doublon via Drive)
 (function seedInstagram(){
-  const LOTS=[1,2];
+  const LOTS=[1,2,3];
   let todo;try{todo=LOTS.filter(l=>!localStorage.getItem(l===1?'seed_insta_v1':'seed_insta_v'+l));}catch(e){return;}
   if(!todo.length)return;
   fetch('recettes-instagram.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(d=>{
