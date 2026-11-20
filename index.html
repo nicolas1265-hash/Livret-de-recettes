@@ -180,7 +180,14 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min
 .upill{font-size:10px;font-weight:500;padding:2px 7px;border-radius:20px;display:inline-flex;align-items:center;gap:3px;}
 .upill.cuisine{background:#FDF1E4;color:#9A5B13;}
 .upill.patisserie{background:#FBE9F1;color:#9B2F63;}
-@media(prefers-color-scheme:dark){.upill.cuisine{background:#3A2A16;color:#F0B774;}.upill.patisserie{background:#3A1A2A;color:#EE9CC2;}}
+.upill.boulangerie{background:#F3ECDD;color:#7A5A1E;}
+.cat-bar{display:flex;gap:6px;padding:8px 16px 0;overflow-x:auto;scrollbar-width:none;}
+.cat-bar::-webkit-scrollbar{display:none;}
+.cbtn{flex-shrink:0;padding:4px 11px;font-size:11.5px;border:0.5px solid var(--border2);border-radius:50px;cursor:pointer;background:transparent;color:var(--text2);font-family:'DM Sans',sans-serif;white-space:nowrap;}
+.cbtn.sel{border-color:var(--green);color:var(--green);font-weight:600;background:var(--bg2);}
+.cbtn small{opacity:.6;margin-left:3px;}
+.ing-row.isec input{font-weight:700;letter-spacing:.04em;color:var(--green);}
+@media(prefers-color-scheme:dark){.upill.boulangerie{background:#33291A;color:#E3C27E;}.upill.cuisine{background:#3A2A16;color:#F0B774;}.upill.patisserie{background:#3A1A2A;color:#EE9CC2;}}
 .sheet-lbl{font-size:10px;font-weight:500;letter-spacing:0.08em;text-transform:uppercase;color:var(--text3);margin:4px 0 6px;}
 
 /* Dictée d'une recette complète */
@@ -224,7 +231,9 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min
   <button class="ubtn sel" data-u="tout" onclick="setUnivFilter('tout')">Tout</button>
   <button class="ubtn" data-u="cuisine" onclick="setUnivFilter('cuisine')"><i class="ti ti-tools-kitchen-2"></i> Cuisine</button>
   <button class="ubtn" data-u="patisserie" onclick="setUnivFilter('patisserie')"><i class="ti ti-cake"></i> Pâtisserie</button>
+  <button class="ubtn" data-u="boulangerie" onclick="setUnivFilter('boulangerie')"><i class="ti ti-bread"></i> Boulangerie</button>
 </div>
+<div class="cat-bar" id="catBar"></div>
 
 <div class="controls">
   <div class="search-wrap">
@@ -253,6 +262,7 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min
     <div class="type-row">
       <button class="type-btn sel" id="optUC" onclick="selUniv('cuisine')"><i class="ti ti-tools-kitchen-2"></i> Cuisine</button>
       <button class="type-btn" id="optUP" onclick="selUniv('patisserie')"><i class="ti ti-cake"></i> Pâtisserie</button>
+      <button class="type-btn" id="optUB" onclick="selUniv('boulangerie')"><i class="ti ti-bread"></i> Boulangerie</button>
     </div>
     <input type="text" id="newName" placeholder="Nom…" onkeydown="if(event.key==='Enter')confirmAdd()">
     <div style="text-align:center;margin:4px 0 8px;">
@@ -284,6 +294,7 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min
     <div class="type-row">
       <button class="type-btn sel" id="aiOptUC" onclick="selUniv('cuisine')"><i class="ti ti-tools-kitchen-2"></i> Cuisine</button>
       <button class="type-btn" id="aiOptUP" onclick="selUniv('patisserie')"><i class="ti ti-cake"></i> Pâtisserie</button>
+      <button class="type-btn" id="aiOptUB" onclick="selUniv('boulangerie')"><i class="ti ti-bread"></i> Boulangerie</button>
     </div>
     <div style="display:flex;gap:10px;margin-bottom:12px;">
       <label style="flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;padding:20px 12px;border:1.5px dashed var(--border2);border-radius:var(--rl);cursor:pointer;background:var(--bg2);">
@@ -330,6 +341,7 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min
     <div class="type-row">
       <button class="type-btn sel" id="dOptUC" onclick="selUniv('cuisine')"><i class="ti ti-tools-kitchen-2"></i> Cuisine</button>
       <button class="type-btn" id="dOptUP" onclick="selUniv('patisserie')"><i class="ti ti-cake"></i> Pâtisserie</button>
+      <button class="type-btn" id="dOptUB" onclick="selUniv('boulangerie')"><i class="ti ti-bread"></i> Boulangerie</button>
     </div>
 
     <div class="dict-sec" id="ds-name">
@@ -408,27 +420,29 @@ function saveLocal(){localStorage.setItem('rdb5',JSON.stringify(db));}
 // ─── UNIVERS CUISINE / PÂTISSERIE ──────────────────────
 let newUniv='cuisine', univFilter='tout';
 try{univFilter=localStorage.getItem('univFilter')||'tout';}catch(e){}
-const UNIV_LBL={cuisine:'Cuisine',patisserie:'Pâtisserie'};
+const UNIV_LBL={cuisine:'Cuisine',patisserie:'Pâtisserie',boulangerie:'Boulangerie'};
 const CATS={
-  cuisine:{recette:['Entrée','Plat','Garniture','Dessert','Apéritif','Sauce','Pain','Boisson','Autre'],
-           base:['Fond','Sauce mère','Pâte','Crème','Marinade','Coulis','Autre']},
-  patisserie:{recette:['Entremets','Tarte','Petit gâteau','Dessert à l\'assiette','Viennoiserie','Biscuit / Cookie','Glace / Sorbet','Chocolat / Confiserie','Autre'],
-              base:['Pâte','Biscuit','Crème','Mousse','Insert','Glaçage','Meringue','Coulis','Autre']}
+  cuisine:{recette:['Entrée','Plat','Garniture','Apéritif','Street food','Boisson','Dessert','Sauce','Pain','Autre'],
+           base:['Sauce','Fond / Bouillon','Émulsion / Espuma','Condiment / Pickles','Gel / Texture','Croustillant / Tuile','Pâte','Marinade / Saumure','Fond','Sauce mère','Crème','Marinade','Coulis','Autre']},
+  patisserie:{recette:['Entremets','Gâteau / Dessert','Cake / Gâteau de voyage','Tarte','Petit gâteau','Crème dessert / Flan','Dessert à l\'assiette','Biscuit / Cookie','Gaufre / Crêpe / Beignet','Viennoiserie','Glace / Sorbet','Chocolat / Confiserie','Autre'],
+              base:['Pâte','Biscuit','Crème','Ganache','Mousse','Insert','Glaçage','Nappage','Caramel','Praliné / Pâte de fruits secs','Meringue','Décor','Coulis','Autre']},
+  boulangerie:{recette:['Pain','Pain du monde','Focaccia / Pizza','Buns / Burger','Autre'],
+               base:['Levain / Pré-ferment','Pâte','Autre']}
 };
-function univOf(r){const u=r&&r.fiche&&r.fiche.univers;return u==='patisserie'||u==='cuisine'?u:(r&&r.fiche&&r.fiche.categorie==='Dessert'?'patisserie':'cuisine');}
+function univOf(r){const u=r&&r.fiche&&r.fiche.univers;return u==='patisserie'||u==='cuisine'||u==='boulangerie'?u:(r&&r.fiche&&r.fiche.categorie==='Dessert'?'patisserie':'cuisine');}
 function catsFor(univ,type){return CATS[univ][type==='base'?'base':'recette'];}
-function defaultCat(univ,type){return type==='base'?(univ==='patisserie'?'Crème':'Fond'):(univ==='patisserie'?'Entremets':'Plat');}
+function defaultCat(univ,type){if(univ==='boulangerie')return type==='base'?'Levain / Pré-ferment':'Pain';return type==='base'?(univ==='patisserie'?'Crème':'Fond / Bouillon'):(univ==='patisserie'?'Entremets':'Plat');}
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 function setUnivFilter(u){
-  univFilter=u;try{localStorage.setItem('univFilter',u);}catch(e){}
+  univFilter=u;catFilter='';try{localStorage.setItem('univFilter',u);}catch(e){}
   document.querySelectorAll('#univBar .ubtn').forEach(b=>b.classList.toggle('sel',b.dataset.u===u));
   openId=null;renderAll();
 }
 function selUniv(u){
   newUniv=u;
-  [['optUC','optUP'],['aiOptUC','aiOptUP'],['dOptUC','dOptUP']].forEach(([c,p])=>{
-    const ec=document.getElementById(c),ep=document.getElementById(p);
-    if(ec)ec.classList.toggle('sel',u==='cuisine');if(ep)ep.classList.toggle('sel',u==='patisserie');
+  [['optUC','optUP','optUB'],['aiOptUC','aiOptUP','aiOptUB'],['dOptUC','dOptUP','dOptUB']].forEach(([c,p,b])=>{
+    const ec=document.getElementById(c),ep=document.getElementById(p),eb=document.getElementById(b);
+    if(ec)ec.classList.toggle('sel',u==='cuisine');if(ep)ep.classList.toggle('sel',u==='patisserie');if(eb)eb.classList.toggle('sel',u==='boulangerie');
   });
 }
 function upUniv(id,v){
@@ -439,12 +453,25 @@ function upUniv(id,v){
   const card=document.getElementById('card-'+id);
   if(card){const p=card.querySelector('.upill');if(p){p.className='upill '+v;p.innerHTML=univIcon(v)+UNIV_LBL[v];}}
 }
-function univIcon(u){return u==='patisserie'?'<i class="ti ti-cake"></i>':'<i class="ti ti-tools-kitchen-2"></i>';}
+function univIcon(u){return u==='patisserie'?'<i class="ti ti-cake"></i>':u==='boulangerie'?'<i class="ti ti-bread"></i>':'<i class="ti ti-tools-kitchen-2"></i>';}
 function ensureVisible(u){if(univFilter!=='tout'&&univFilter!==u){univFilter=u;try{localStorage.setItem('univFilter',u);}catch(e){}document.querySelectorAll('#univBar .ubtn').forEach(b=>b.classList.toggle('sel',b.dataset.u===u));}}
 function syncTabsUI(){document.getElementById('tab-r').classList.toggle('active',tab==='recettes');document.getElementById('tab-b').classList.toggle('active',tab==='bases');document.getElementById('fabLbl').textContent=tab==='recettes'?'Nouvelle recette':'Nouvelle base';}
-function startUniv(){return univFilter==='patisserie'?'patisserie':'cuisine';}
+function startUniv(){return univFilter==='tout'?'cuisine':univFilter;}
 
-function allItems(){const arr=tab==='recettes'?db.recettes:db.bases;return univFilter==='tout'?arr:arr.filter(r=>univOf(r)===univFilter);}
+let catFilter='';
+function univItems(){const arr=tab==='recettes'?db.recettes:db.bases;return univFilter==='tout'?arr:arr.filter(r=>univOf(r)===univFilter);}
+function allItems(){const a=univItems();return catFilter?a.filter(r=>(r.fiche.categorie||'Autre')===catFilter):a;}
+function setCatFilter(c){catFilter=catFilter===c?'':c;openId=null;renderAll();}
+function renderCatBar(){
+  const bar=document.getElementById('catBar');if(!bar)return;
+  const cnt={};univItems().forEach(r=>{const c=r.fiche.categorie||'Autre';cnt[c]=(cnt[c]||0)+1;});
+  const order=[];(univFilter==='tout'?['cuisine','patisserie','boulangerie']:[univFilter]).forEach(u=>catsFor(u,tab==='bases'?'base':'recette').forEach(c=>{if(!order.includes(c))order.push(c);}));
+  const keys=Object.keys(cnt).sort((a,b)=>{const ia=order.indexOf(a),ib=order.indexOf(b);return (ia<0?99:ia)-(ib<0?99:ib)||a.localeCompare(b,'fr');});
+  if(catFilter&&!cnt[catFilter])catFilter='';
+  if(keys.length<2){bar.innerHTML='';bar.style.display='none';return;}
+  bar.style.display='';
+  bar.innerHTML=`<button class="cbtn${catFilter?'':' sel'}" onclick="setCatFilter('')">Toutes</button>`+keys.map(c=>`<button class="cbtn${catFilter===c?' sel':''}" onclick="setCatFilter('${c.replace(/'/g,"\\'")}')">${esc(c)}<small>${cnt[c]}</small></button>`).join('');
+}
 function countU(arr){return univFilter==='tout'?arr.length:arr.filter(r=>univOf(r)===univFilter).length;}
 function getItem(id){return [...db.recettes,...db.bases].find(r=>r.id===id);}
 function norm1(n){return n.replace(/^(Le |La |Les |L'|l')/i,'').charAt(0).toUpperCase();}
@@ -477,13 +504,14 @@ function importDB(input){
   input.value='';
 }
 
-function switchTab(t){tab=t;openId=null;document.getElementById('tab-r').classList.toggle('active',t==='recettes');document.getElementById('tab-b').classList.toggle('active',t==='bases');document.getElementById('fabLbl').textContent=t==='recettes'?'Nouvelle recette':'Nouvelle base';document.getElementById('searchInput').value='';renderAll();}
+function switchTab(t){tab=t;openId=null;catFilter='';document.getElementById('tab-r').classList.toggle('active',t==='recettes');document.getElementById('tab-b').classList.toggle('active',t==='bases');document.getElementById('fabLbl').textContent=t==='recettes'?'Nouvelle recette':'Nouvelle base';document.getElementById('searchInput').value='';renderAll();}
 
 function renderAll(){
+  renderCatBar();
   document.getElementById('br').textContent=countU(db.recettes);
   document.getElementById('bb').textContent=countU(db.bases);
   const q=document.getElementById('searchInput').value.toLowerCase().trim();
-  const filtered=getSorted(q?allItems().filter(r=>r.name.toLowerCase().includes(q)):allItems());
+  const filtered=getSorted(q?allItems().filter(r=>(r.name+' '+(r.fiche.origine||'')+' '+(r.fiche.categorie||'')).toLowerCase().includes(q)):allItems());
   const used=new Set(getSorted(allItems()).map(r=>norm1(r.name)));
   const byL={};filtered.forEach(r=>{const l=norm1(r.name);if(!byL[l])byL[l]=[];byL[l].push(r);});
   const nav=document.getElementById('alphNav');
@@ -535,7 +563,7 @@ function buildCard(r){
 }
 
 function buildBody(r){
-  const ings=(r.ingredients||[]).map((ing,i)=>`<li class="ing-row">
+  const ings=(r.ingredients||[]).map((ing,i)=>`<li class="ing-row${ing.sec?' isec':''}">
     <input type="text" inputmode="decimal" value="${esc(ing.qty)}" placeholder="Qté" oninput="upIng(${r.id},${i},'qty',this.value)">
     <input type="text" value="${esc(ing.unit)}" placeholder="Unité" oninput="upIng(${r.id},${i},'unit',this.value)">
     <input type="text" value="${esc(ing.name)}" placeholder="Ingrédient" oninput="upIng(${r.id},${i},'name',this.value)">
@@ -567,11 +595,11 @@ function buildBody(r){
       <div>
         <div class="sec" style="margin-top:0">Fiche technique</div>
         <table class="ftable">
-          <tr><td>Univers</td><td><select onchange="upUniv(${r.id},this.value)"><option value="cuisine"${univ==='cuisine'?' selected':''}>Cuisine</option><option value="patisserie"${univ==='patisserie'?' selected':''}>Pâtisserie</option></select></td></tr>
+          <tr><td>Univers</td><td><select onchange="upUniv(${r.id},this.value)"><option value="cuisine"${univ==='cuisine'?' selected':''}>Cuisine</option><option value="patisserie"${univ==='patisserie'?' selected':''}>Pâtisserie</option><option value="boulangerie"${univ==='boulangerie'?' selected':''}>Boulangerie</option></select></td></tr>
           <tr><td>${r.type==='base'?'Rendement':'Portions'}</td><td><input type="text" value="${r.fiche.portions}" oninput="upF(${r.id},'portions',this.value)"></td></tr>
           <tr><td>Prép.</td><td><input type="text" value="${r.fiche.temps_prep}" oninput="upF(${r.id},'temps_prep',this.value)"></td></tr>
           <tr><td>Cuisson</td><td><input type="text" value="${r.fiche.temps_cuisson}" oninput="upF(${r.id},'temps_cuisson',this.value)"></td></tr>
-          <tr><td>Difficulté</td><td><select onchange="upF(${r.id},'difficulte',this.value)">${['Très facile','Facile','Moyen','Difficile'].map(d=>`<option${r.fiche.difficulte===d?' selected':''}>${d}</option>`).join('')}</select></td></tr>
+          <tr><td>Difficulté</td><td><select onchange="upF(${r.id},'difficulte',this.value)">${(r.fiche.difficulte?[]:['—']).concat(['Très facile','Facile','Moyen','Difficile']).map(d=>`<option${r.fiche.difficulte===d?' selected':''}>${d}</option>`).join('')}</select></td></tr>
           <tr><td>Catégorie</td><td><select onchange="upF(${r.id},'categorie',this.value)">${cats.map(c=>`<option${r.fiche.categorie===c?' selected':''}>${c}</option>`).join('')}</select></td></tr>
           <tr><td>Origine</td><td><input type="text" value="${r.fiche.origine}" oninput="upF(${r.id},'origine',this.value)"></td></tr>
         </table>
@@ -792,7 +820,7 @@ function confirmDict(){
 function buildPrintHTML(r){
   const f=r.fiche||{};
   const univ=univOf(r);
-  const sub=(r.type==='base'?'Recette de base ':'Recette ')+(univ==='patisserie'?'pâtisserie':'cuisine')+(f.categorie&&f.categorie!=='Autre'?' · '+f.categorie:'');
+  const sub=(r.type==='base'?'Recette de base ':'Recette ')+UNIV_LBL[univ].toLowerCase()+(f.categorie&&f.categorie!=='Autre'?' · '+f.categorie:'');
   const meta=[
     f.portions?[(r.type==='base'?'Rendement':'Portions'),f.portions]:null,
     f.temps_prep?['Préparation',f.temps_prep]:null,
@@ -802,7 +830,7 @@ function buildPrintHTML(r){
   ].filter(Boolean);
   const metaHTML=meta.length?`<div class="meta">${meta.map(([k,v])=>`<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}</div>`:'';
   const ings=(r.ingredients||[]).filter(i=>(i.name||'').trim()||(i.qty||'').toString().trim());
-  const ingHTML=ings.map(i=>{const q=((i.qty||'')+' '+(i.unit||'')).trim();return `<li><span class="dash">–</span>${q?`<b>${esc(q)}</b>`:''}<span>${esc(i.name)}</span></li>`;}).join('');
+  const ingHTML=ings.map(i=>{if(i.sec)return `<li class="isec">${esc((i.name||'').replace(/^—\s*|\s*—$/g,''))}</li>`;const q=((i.qty||'')+' '+(i.unit||'')).trim();return `<li><span class="dash">–</span>${q?`<b>${esc(q)}</b>`:''}<span>${esc(i.name)}</span></li>`;}).join('');
   const steps=(r.steps||[]).filter(s=>(s||'').trim());
   const stepHTML=steps.length>1
     ?`<ol class="steps">${steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol>`
@@ -845,6 +873,7 @@ h2{font-size:10.5pt;font-weight:700;letter-spacing:.34em;text-transform:uppercas
 ul{list-style:none;}
 ul li{display:flex;gap:2.5mm;padding:0.6mm 0;break-inside:avoid;}
 ul li b{font-weight:700;white-space:nowrap;}
+ul li.isec{display:block;font-size:8.5pt;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:#B07A2A;padding:2.2mm 0 0.6mm;}
 .dash{color:#6E6A62;width:4mm;flex-shrink:0;}
 .photo{width:52mm;flex-shrink:0;}
 .photo img{width:52mm;height:52mm;object-fit:cover;border-radius:2mm;display:block;}
@@ -1161,6 +1190,23 @@ function showToast(msg,dur=0){
 
 document.querySelectorAll('#univBar .ubtn').forEach(b=>b.classList.toggle('sel',b.dataset.u===univFilter));
 renderAll();
+// Fiches techniques issues des enregistrements Instagram (ajoutées une seule fois, identifiants fixes → pas de doublon via Drive)
+(function seedInstagram(){
+  const KEY='seed_insta_v1';
+  try{if(localStorage.getItem(KEY))return;}catch(e){return;}
+  fetch('recettes-instagram.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(d=>{
+    if(!d||!d.recettes)return;
+    const ids=new Set([...db.recettes,...db.bases].map(r=>r.id));
+    let n=0;
+    d.recettes.forEach(r=>{if(!ids.has(r.id)){db.recettes.push(r);n++;}});
+    d.bases.forEach(r=>{if(!ids.has(r.id)){db.bases.push(r);n++;}});
+    nextId=Math.max(...db.recettes.map(r=>r.id),...db.bases.map(b=>b.id),0)+1;
+    try{saveLocal();localStorage.setItem(KEY,'1');}catch(e){showToast("Mémoire du navigateur pleine : fiches non enregistrées",4000);return;}
+    if(gToken&&driveFileId)saveToDrive();
+    renderAll();
+    if(n)showToast('✓ '+n+' fiches techniques ajoutées au livret',3500);
+  }).catch(()=>{});
+})();
 </script>
 </body>
 </html>
