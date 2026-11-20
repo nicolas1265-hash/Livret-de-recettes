@@ -1192,16 +1192,18 @@ document.querySelectorAll('#univBar .ubtn').forEach(b=>b.classList.toggle('sel',
 renderAll();
 // Fiches techniques issues des enregistrements Instagram (ajoutées une seule fois, identifiants fixes → pas de doublon via Drive)
 (function seedInstagram(){
-  const KEY='seed_insta_v1';
-  try{if(localStorage.getItem(KEY))return;}catch(e){return;}
+  const LOTS=[1,2];
+  let todo;try{todo=LOTS.filter(l=>!localStorage.getItem(l===1?'seed_insta_v1':'seed_insta_v'+l));}catch(e){return;}
+  if(!todo.length)return;
   fetch('recettes-instagram.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(d=>{
     if(!d||!d.recettes)return;
     const ids=new Set([...db.recettes,...db.bases].map(r=>r.id));
+    const want=r=>todo.includes(r.lot||1)&&!ids.has(r.id);
     let n=0;
-    d.recettes.forEach(r=>{if(!ids.has(r.id)){db.recettes.push(r);n++;}});
-    d.bases.forEach(r=>{if(!ids.has(r.id)){db.bases.push(r);n++;}});
+    d.recettes.forEach(r=>{if(want(r)){db.recettes.push(r);n++;}});
+    d.bases.forEach(r=>{if(want(r)){db.bases.push(r);n++;}});
     nextId=Math.max(...db.recettes.map(r=>r.id),...db.bases.map(b=>b.id),0)+1;
-    try{saveLocal();localStorage.setItem(KEY,'1');}catch(e){showToast("Mémoire du navigateur pleine : fiches non enregistrées",4000);return;}
+    try{saveLocal();todo.forEach(l=>localStorage.setItem(l===1?'seed_insta_v1':'seed_insta_v'+l,'1'));}catch(e){showToast("Mémoire du navigateur pleine : fiches non enregistrées",4000);return;}
     if(gToken&&driveFileId)saveToDrive();
     renderAll();
     if(n)showToast('✓ '+n+' fiches techniques ajoutées au livret',3500);
