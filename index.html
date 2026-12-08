@@ -845,7 +845,7 @@ function confirmDict(){
 // ─── FICHE TECHNIQUE IMPRIMABLE ────────────────────────
 // Rendement / portions : "6", "6 pers.", "2 L", "1,5 kg", "8-10 parts" → {n:6, rest:" pers."}
 function parseYield(v){
-  const m=String(v||'').trim().match(/^(\d+(?:[.,]\d+)?)(.*)$/);
+  const m=String(v||'').trim().replace(/^(?:≈|~|env\.?|environ)\s*/i,'').match(/^(\d+(?:[.,]\d+)?)(.*)$/);
   if(!m)return null;const n=parseFloat(m[1].replace(',','.'));
   return n>0?{n,rest:m[2].replace(/^\s*[-–à]\s*\d+(?:[.,]\d+)?/,'')}:null;
 }
@@ -887,7 +887,7 @@ function printPageHTML(r,date,parentName){
   ].filter(Boolean);
   const metaHTML=meta.length?`<div class="meta">${meta.map(([k,v,c])=>`<div><span>${esc(k)}</span><b${c?` class="${c}" data-o="${esc(v)}"`:''}>${esc(v)}</b></div>`).join('')}</div>`:'';
   const ings=(r.ingredients||[]).filter(i=>(i.name||'').trim()||(i.qty||'').toString().trim());
-  const ingHTML=ings.map(i=>{if(i.sec)return `<li class="isec">${esc((i.name||'').replace(/^—\s*|\s*—$/g,''))}</li>`;const q=((i.qty||'')+' '+(i.unit||'')).trim();return `<li><span class="dash">–</span>${q?`<b class="sc-q" data-q="${esc(i.qty||'')}" data-u="${esc(i.unit||'')}">${esc(q)}</b>`:''}<span>${esc(i.name)}</span></li>`;}).join('');
+  const ingHTML=ings.map(i=>{if(i.sec)return `<tr class="isec"><td colspan="2">${esc((i.name||'').replace(/^—\s*|\s*—$/g,''))}</td></tr>`;const q=((i.qty||'')+' '+(i.unit||'')).trim();return `<tr><td class="in">${esc(i.name)}</td><td class="q0 sc-q" data-q="${esc(i.qty||'')}" data-u="${esc(i.unit||'')}">${esc(q)}</td></tr>`;}).join('');
   const steps=(r.steps||[]).filter(s=>(s||'').trim());
   const stepHTML=steps.length>1
     ?`<ol class="steps">${steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol>`
@@ -910,7 +910,7 @@ function printPageHTML(r,date,parentName){
   <hr>
   ${notes?`<p class="note">${esc(notes)}</p>`:''}
   <h2>Ingrédients</h2>
-  <div class="ing-wrap"><ul>${ingHTML||'<li><span class="dash">–</span><span>—</span></li>'}</ul>${photo}</div>
+  <div class="ing-wrap"><div class="ingt-box"><table class="ingt"><thead><tr><th class="hn">Ingrédients</th><th class="h0">Quantité</th></tr></thead><tbody>${ingHTML||'<tr><td class="in">—</td><td class="q0"></td></tr>'}</tbody></table></div>${photo}</div>
   ${basesHTML}
   <h2>Progression</h2>
   ${stepHTML}
@@ -949,41 +949,63 @@ function printScaler(){
     else if(k==='l'){if(mx<1)return [vals.map(x=>x*100),'cl'];}
     return [vals,u];
   }
-  function apply(k){
+  const MAXC=5;let T=[];
+  const unitLbl=p=>{let pu=(p.dataset.pu||'').replace(/\s*\([^)]*\)/g,'').replace(/\s+de\s.*$/i,'').trimEnd();
+    if(pu.length>14){const c=pu.slice(0,14);pu=c.slice(0,Math.max(c.lastIndexOf(' '),1));}
+    return pu.trim()?(/^\s/.test(pu)?pu:pu):(p.dataset.type==='base'?'':' pers.');};
+  const colLbl=(p,k)=>{const n=parseFloat(p.dataset.n)||0;if(!n)return '×'+fmt(k);const u=unitLbl(p);
+    if(/^\s*(g|gr|kg|ml|cl|l)\s*$/i.test(u)){const [v,uu]=conv([n*k],u.trim());return fmt(v[0])+' '+uu;}
+    return fmt(n*k)+u;};
+  const kOf=v=>baseN?v/baseN:v;
+  function cellTxt(td,k){
+    const o=(td.dataset.q+' '+td.dataset.u).trim(),v=parseQ(td.dataset.q);
+    if(!v||Math.abs(k-1)<1e-9)return o;
+    const [vals,u]=conv(v.map(x=>x*k),td.dataset.u||'');
+    return (vals.map(fmt).join(' – ')+' '+u).trim();
+  }
+  function apply(){
     const subOn=$('scSub')?$('scSub').checked:true;
+    const ks=T.map(kOf);
     pages.forEach((p,i)=>{
-      const kk=(i===0||subOn)?k:1, same=Math.abs(kk-1)<1e-9;
-      p.querySelectorAll('b.sc-q').forEach(b=>{
-        const o=(b.dataset.q+' '+b.dataset.u).trim(),v=parseQ(b.dataset.q);
-        if(same||!v){b.textContent=o;b.classList.remove('sc-scaled');return;}
-        const [vals,u]=conv(v.map(x=>x*kk),b.dataset.u||'');
-        b.textContent=(vals.map(fmt).join(' – ')+' '+u).trim();b.classList.add('sc-scaled');
+      const kk=(i===0||subOn)?ks:[];
+      const n=parseFloat(p.dataset.n)||0;
+      p.classList.toggle('multi',kk.length>0);p.classList.toggle('wide',kk.length>=2);
+      p.querySelectorAll('.ingt .hx,.ingt .qx').forEach(e=>e.remove());
+      const h0=p.querySelector('.ingt th.h0');
+      if(h0)h0.textContent=kk.length?(n?'Base · '+colLbl(p,1):'Base'):'Quantité';
+      const hr=h0&&h0.parentNode;
+      kk.forEach(k=>{const th=document.createElement('th');th.className='hx';th.textContent=colLbl(p,k);hr.appendChild(th);});
+      p.querySelectorAll('.ingt tbody tr').forEach(tr=>{
+        if(tr.classList.contains('isec')){tr.firstElementChild.colSpan=2+kk.length;return;}
+        const td0=tr.querySelector('td.q0');
+        kk.forEach(k=>{const td=document.createElement('td');td.className='qx';td.textContent=td0&&td0.dataset.q!==undefined?cellTxt(td0,k):'';tr.appendChild(td);});
       });
-      const n=parseFloat(p.dataset.n)||0,port=p.querySelector('b.sc-port'),lu=(p.dataset.pu||'').trim()?p.dataset.pu:(p.dataset.type==='base'?'':' portions');
-      if(port)port.textContent=(same||!n)?port.dataset.o:fmt(n*kk)+(p.dataset.pu||'');
       const note=p.querySelector('.sc-note');
-      if(note){note.classList.toggle('on',!same);
-        note.textContent=same?'':(n?'Quantités calculées pour '+fmt(n*kk)+lu+' · recette initiale : '+fmt(n)+lu+' · coefficient ×'+fmt(kk):'Quantités multipliées par '+fmt(kk));}
+      if(note){note.classList.toggle('on',kk.length>0);
+        const L=kk.map(k=>colLbl(p,k));
+        note.textContent=kk.length?((n?'Quantités calculées pour ':'Quantités multipliées par ')+(L.length>1?L.slice(0,-1).join(', ')+' et '+L[L.length-1]:L[0])+(n?' · recette initiale : '+colLbl(p,1):'')):'';}
     });
-    document.querySelectorAll('#scQuick button').forEach(btn=>btn.classList.toggle('on',Math.abs(parseFloat(btn.dataset.v)-(baseN?baseN*k:k))<1e-9));
+    document.querySelectorAll('#scQuick button').forEach(btn=>btn.classList.toggle('on',T.some(v=>Math.abs(v-parseFloat(btn.dataset.v))<1e-9)));
+    $('scHelp').textContent=T.length>=MAXC?'Maximum '+MAXC+' colonnes calculées.':(T.length?'':'Choisissez un ou plusieurs '+(baseN?(main.dataset.type==='base'?'rendements':'nombres de personnes'):'coefficients')+' : une colonne par valeur.');
   }
-  function setK(k,from){
-    if(!(k>0))return;
-    if(from!=='k')$('scK').value=+k.toFixed(2);
-    if(baseN&&from!=='n')$('scN').value=+(baseN*k).toFixed(3);
-    apply(k);
+  function setT(list,fromInput){
+    const seen=[];list.forEach(v=>{if(v>0&&!seen.some(x=>Math.abs(x-v)<1e-9)&&seen.length<MAXC)seen.push(v);});
+    T=seen;if(!fromInput)$('scN').value=T.map(v=>String(+v.toFixed(3)).replace('.',',')).join(', ');
+    apply();
   }
-  $('scLbl').textContent=baseN?(main.dataset.type==='base'?'Rendement':'Portions'):'Multiplier par';
-  $('scNU').textContent=pu.trim();
-  if(!baseN)$('scNWrap').style.display='none';
+  const parseList=t=>{t=String(t||'').trim().replace(/\bet\b/gi,' ');if((t.match(/,/g)||[]).length>=2&&!/\s/.test(t))t=t.replace(/,/g,' ');
+    return t.split(/[;\s\/]+|,\s+/).map(x=>parseFloat(x.replace(/^[x×]/i,'').replace(',','.'))).filter(x=>x>0);};
+  $('scLbl').textContent=baseN?(main.dataset.type==='base'?'Rendement':'Personnes'):'Multiplier par';
+  $('scNU').textContent=baseN?(pu.trim()||(main.dataset.type==='base'?'':'pers.')):'';
   const quick=baseN?[1,2,5,10,15,20]:[0.5,2,3,5,10];
   $('scQuick').innerHTML=quick.map(v=>`<button data-v="${v}">${baseN?'':'×'}${String(v).replace('.',',')}</button>`).join('');
-  $('scQuick').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const v=parseFloat(b.dataset.v);setK(baseN?v/baseN:v);});
-  $('scN').addEventListener('input',e=>{const v=parseFloat(String(e.target.value).replace(',','.'));if(v>0)setK(v/baseN,'n');});
-  $('scK').addEventListener('input',e=>{const v=parseFloat(String(e.target.value).replace(',','.'));if(v>0)setK(v,'k');});
-  if($('scSub'))$('scSub').addEventListener('change',()=>apply(parseFloat($('scK').value)||1));
-  $('scReset').addEventListener('click',()=>setK(1));
-  setK(1);
+  $('scQuick').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const v=parseFloat(b.dataset.v);
+    setT(T.some(x=>Math.abs(x-v)<1e-9)?T.filter(x=>Math.abs(x-v)>=1e-9):[...T,v].sort((a,c)=>a-c));});
+  $('scN').addEventListener('input',e=>setT(parseList(e.target.value),true));
+  $('scN').addEventListener('change',e=>setT(parseList(e.target.value)));
+  if($('scSub'))$('scSub').addEventListener('change',apply);
+  $('scReset').addEventListener('click',()=>setT([]));
+  setT([]);
 }
 function buildPrintHTML(r){
   const date=new Date().toLocaleDateString('fr-FR',{month:'long',year:'numeric'});
@@ -1020,6 +1042,21 @@ h1{font-family:'Playfair Display',Georgia,serif;font-weight:700;font-size:23pt;l
 h2{font-size:10.5pt;font-weight:700;letter-spacing:.34em;text-transform:uppercase;color:#1E2A26;padding-bottom:2mm;border-bottom:0.9pt solid #1E2A26;margin:7mm 0 3.5mm;}
 .ing-wrap{display:flex;gap:8mm;align-items:flex-start;}
 .ing-wrap ul{flex:1;}
+.ingt-box{flex:1;min-width:0;overflow-x:auto;}
+.ingt{width:100%;border-collapse:collapse;font-size:10pt;}
+.ingt th{font-size:7.5pt;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#77736B;text-align:right;padding:0 0 1.6mm 3mm;border-bottom:0.6pt solid #CFCBC2;white-space:nowrap;}
+.ingt th.hn{text-align:left;padding-left:0;}
+.ingt th.hx{color:#0F4D35;}
+.ingt td{padding:1.1mm 0 1.1mm 3mm;border-bottom:0.4pt solid #ECE9E2;vertical-align:top;}
+.ingt td.in{padding-left:0;}
+.ingt td.q0,.ingt td.qx{text-align:right;white-space:nowrap;font-weight:700;font-variant-numeric:tabular-nums;}
+.ingt td.qx{color:#0F4D35;background:#F3F8F5;}
+.ingt th.hx{background:#F3F8F5;padding-right:1.5mm;}
+.ingt td.qx{padding-right:1.5mm;}
+.multi .ingt td.q0{color:#55524B;}
+.ingt tr{break-inside:avoid;}
+.ingt tr.isec td{font-size:8.5pt;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:#B07A2A;padding:2.6mm 0 0.8mm;border-bottom:none;background:none;}
+.page.wide .photo{display:none;}
 ul{list-style:none;}
 ul li{display:flex;gap:2.5mm;padding:0.6mm 0;break-inside:avoid;}
 ul li b{font-weight:700;white-space:nowrap;}
@@ -1044,7 +1081,8 @@ body.with-subs .page.sub{break-before:page;}
 .bar .sc-quick button{padding:6px 11px;min-width:38px;background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.35);}
 .bar .sc-quick button.on{background:#fff;color:#0F4D35;border-color:#fff;}
 .sc-field{display:flex;align-items:center;gap:4px;}
-.sc-field input{width:72px;font:500 14px 'DM Sans',sans-serif;padding:6px 8px;border-radius:8px;border:none;text-align:center;color:#0F4D35;}
+.sc-help{flex-basis:100%;text-align:center;font-size:11px;opacity:.75;font-weight:400;}
+.sc-field input{width:150px;font:500 14px 'DM Sans',sans-serif;padding:6px 8px;border-radius:8px;border:none;text-align:center;color:#0F4D35;}
 .sc-chk{display:flex;align-items:center;gap:5px;cursor:pointer;}
 .bar button.sc-reset{padding:6px 12px;font-size:12px;}
 .sc-note{display:none;margin:3mm auto 0;font-size:8.5pt;font-weight:500;color:#B07A2A;border:0.6pt solid #E3CFA8;background:#FBF6EC;border-radius:20px;padding:1mm 4mm;width:max-content;max-width:100%;}
@@ -1066,10 +1104,10 @@ b.sc-scaled{color:#0F4D35;}
   <div class="scale">
     <span class="sc-lbl" id="scLbl">Portions</span>
     <div class="sc-quick" id="scQuick"></div>
-    <label class="sc-field" id="scNWrap"><input type="number" id="scN" min="0" step="any" inputmode="decimal"><span id="scNU"></span></label>
-    <label class="sc-field">×<input type="number" id="scK" min="0" step="any" inputmode="decimal" value="1"></label>
+    <label class="sc-field"><input type="text" id="scN" inputmode="decimal" placeholder="ex. 10, 15, 20"><span id="scNU"></span></label>
     ${subs.length?`<label class="sc-chk"><input type="checkbox" id="scSub" checked> Adapter aussi les bases</label>`:''}
     <button class="ghost sc-reset" id="scReset">Recette d'origine</button>
+    <div class="sc-help" id="scHelp"></div>
   </div>
 </div>
 ${pages.join('')}
