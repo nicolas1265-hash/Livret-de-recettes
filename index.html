@@ -862,6 +862,19 @@ function printNotes(t){
     .filter(l=>l.trim()&&!/^[\s—–\-:·]*$/.test(l))
     .join('\n').trim();
 }
+// Titre imprimé : sans le nom du chef / de la maison entre parenthèses en fin de titre
+function printTitle(r){
+  const name=String(r.name||'');
+  const m=name.match(/^(.*\S)\s*\(([^()]+)\)\s*$/);if(!m)return name;
+  const inner=m[2].trim();
+  const N=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
+  const ni=N(inner),no=N((r.fiche||{}).origine);
+  const byOrigin=ni.length>=4&&no.includes(ni);
+  const words=inner.split(/[\s,]+/).filter(Boolean);
+  const LINK=/^(de|du|des|la|le|les|by|et|&|x|d'|di|da|van|von|mof)$/i;
+  const looksName=words.length>=2&&!/[0-9+%]/.test(inner)&&words.every(w=>LINK.test(w)||/^[A-ZÀ-ÖØ-Þ]/.test(w))&&words.some(w=>!LINK.test(w));
+  return (byOrigin||looksName)?m[1]:name;
+}
 function printPageHTML(r,date,parentName){
   const f=r.fiche||{};
   const univ=univOf(r);
@@ -879,7 +892,7 @@ function printPageHTML(r,date,parentName){
   const stepHTML=steps.length>1
     ?`<ol class="steps">${steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol>`
     :`<p class="step1">${esc(steps[0]||'')}</p>`;
-  const treeP=(ids,seen)=>{const its=ids.map(getItem).filter(b=>b&&!seen.has(b.id));if(!its.length)return '';return `<ul class="bases">${its.map(b=>`<li><span class="dash">–</span><span>${esc(b.name)}${treeP(b.bases||[],new Set([...seen,b.id]))}</span></li>`).join('')}</ul>`;};
+  const treeP=(ids,seen)=>{const its=ids.map(getItem).filter(b=>b&&!seen.has(b.id));if(!its.length)return '';return `<ul class="bases">${its.map(b=>`<li><span class="dash">–</span><span>${esc(printTitle(b))}${treeP(b.bases||[],new Set([...seen,b.id]))}</span></li>`).join('')}</ul>`;};
   const basesHTML=(r.bases||[]).some(getItem)?`<h2>${r.type==='base'?'Sous-bases utilisées':'Bases utilisées'}</h2>${treeP(r.bases||[],new Set([r.id]))}`:'';
   const notes=printNotes(r.notes);
   const photo=r.photo?`<div class="photo"><img src="${r.photo}" alt=""></div>`:'';
@@ -889,7 +902,7 @@ function printPageHTML(r,date,parentName){
   <hr>
   <div class="head">
     <div class="label">Fiche technique${parentName?' · Annexe':''}</div>${parentName?`<div class="annex">Annexe de la fiche « ${esc(parentName)} »</div>`:''}
-    <h1>${esc(r.name)}</h1>
+    <h1>${esc(printTitle(r))}</h1>
     <div class="sub">${esc(sub)}</div>
     <div class="sc-note"></div>
     ${metaHTML}
@@ -975,10 +988,10 @@ function printScaler(){
 function buildPrintHTML(r){
   const date=new Date().toLocaleDateString('fr-FR',{month:'long',year:'numeric'});
   const subs=allSubBases(r);
-  const pages=[printPageHTML(r,date,'')].concat(subs.map(b=>printPageHTML(b,date,r.name).replace('<div class="page">','<div class="page sub">')));
+  const pages=[printPageHTML(r,date,'')].concat(subs.map(b=>printPageHTML(b,date,printTitle(r)).replace('<div class="page">','<div class="page sub">')));
   const esc0=esc;
   return `<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Fiche technique — ${esc0(r.name)}</title>
+<title>Fiche technique — ${esc0(printTitle(r))}</title>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=Playfair+Display:wght@600;700&family=DM+Sans:ital,wght@0,400;0,500;0,700;1,400&display=swap" rel="stylesheet">
 <style>
 @page{size:A4;margin:14mm 17mm 12mm;}
