@@ -949,7 +949,7 @@ function printScaler(){
     else if(k==='l'){if(mx<1)return [vals.map(x=>x*100),'cl'];}
     return [vals,u];
   }
-  const MAXC=5;let T=[];
+  let T=[];
   const unitLbl=p=>{let pu=(p.dataset.pu||'').replace(/\s*\([^)]*\)/g,'').replace(/\s+de\s.*$/i,'').trimEnd();
     if(pu.length>14){const c=pu.slice(0,14);pu=c.slice(0,Math.max(c.lastIndexOf(' '),1));}
     return pu.trim()?(/^\s/.test(pu)?pu:pu):(p.dataset.type==='base'?'':' pers.');};
@@ -974,7 +974,7 @@ function printScaler(){
       const h0=p.querySelector('.ingt th.h0');
       if(h0)h0.textContent=kk.length?(n?'Base · '+colLbl(p,1):'Base'):'Quantité';
       const hr=h0&&h0.parentNode;
-      kk.forEach(k=>{const th=document.createElement('th');th.className='hx';th.textContent=colLbl(p,k);hr.appendChild(th);});
+      kk.forEach(k=>{const th=document.createElement('th');th.className='hx';th.textContent=(parseFloat(p.dataset.n)?colLbl(p,k)+' · ':'')+'×'+fmt(k);hr.appendChild(th);});
       p.querySelectorAll('.ingt tbody tr').forEach(tr=>{
         if(tr.classList.contains('isec')){tr.firstElementChild.colSpan=2+kk.length;return;}
         const td0=tr.querySelector('td.q0');
@@ -986,26 +986,29 @@ function printScaler(){
         note.textContent=kk.length?((n?'Quantités calculées pour ':'Quantités multipliées par ')+(L.length>1?L.slice(0,-1).join(', ')+' et '+L[L.length-1]:L[0])+(n?' · recette initiale : '+colLbl(p,1):'')):'';}
     });
     document.querySelectorAll('#scQuick button').forEach(btn=>btn.classList.toggle('on',T.some(v=>Math.abs(v-parseFloat(btn.dataset.v))<1e-9)));
-    $('scHelp').textContent=T.length>=MAXC?'Maximum '+MAXC+' colonnes calculées.':(T.length?'':'Choisissez un ou plusieurs '+(baseN?(main.dataset.type==='base'?'rendements':'nombres de personnes'):'coefficients')+' : une colonne par valeur.');
+    $('scHelp').textContent=T.length?'':'Choisissez '+(baseN?(main.dataset.type==='base'?'un rendement':'un nombre de personnes')+' ou un coefficient':'un coefficient')+' : la colonne calculée s’ajoute à côté de la base.';
   }
-  function setT(list,fromInput){
-    const seen=[];list.forEach(v=>{if(v>0&&!seen.some(x=>Math.abs(x-v)<1e-9)&&seen.length<MAXC)seen.push(v);});
-    T=seen;if(!fromInput)$('scN').value=T.map(v=>String(+v.toFixed(3)).replace('.',',')).join(', ');
+  const num2=t=>parseFloat(String(t||'').trim().replace(/^[x×]/i,'').replace(',','.'));
+  // Une seule colonne calculée : T = [valeur] (personnes/rendement, ou coefficient si la fiche n'a pas de nombre)
+  function setK(k,from){
+    if(!(k>0)||Math.abs(k-1)<1e-9){T=[];if(from!=='k')$('scK').value='';if(from!=='n')$('scN').value='';apply();return;}
+    T=[baseN?baseN*k:k];
+    if(from!=='k')$('scK').value=String(+k.toFixed(2)).replace('.',',');
+    if(baseN&&from!=='n')$('scN').value=String(+(baseN*k).toFixed(3)).replace('.',',');
     apply();
   }
-  const parseList=t=>{t=String(t||'').trim().replace(/\bet\b/gi,' ');if((t.match(/,/g)||[]).length>=2&&!/\s/.test(t))t=t.replace(/,/g,' ');
-    return t.split(/[;\s\/]+|,\s+/).map(x=>parseFloat(x.replace(/^[x×]/i,'').replace(',','.'))).filter(x=>x>0);};
   $('scLbl').textContent=baseN?(main.dataset.type==='base'?'Rendement':'Personnes'):'Multiplier par';
   $('scNU').textContent=baseN?(pu.trim()||(main.dataset.type==='base'?'':'pers.')):'';
+  if(!baseN)$('scNWrap').style.display='none';
   const quick=baseN?[1,2,5,10,15,20]:[0.5,2,3,5,10];
   $('scQuick').innerHTML=quick.map(v=>`<button data-v="${v}">${baseN?'':'×'}${String(v).replace('.',',')}</button>`).join('');
   $('scQuick').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const v=parseFloat(b.dataset.v);
-    setT(T.some(x=>Math.abs(x-v)<1e-9)?T.filter(x=>Math.abs(x-v)>=1e-9):[...T,v].sort((a,c)=>a-c));});
-  $('scN').addEventListener('input',e=>setT(parseList(e.target.value),true));
-  $('scN').addEventListener('change',e=>setT(parseList(e.target.value)));
+    if(T.length&&Math.abs(T[0]-v)<1e-9)setK(1);else setK(baseN?v/baseN:v);});
+  $('scN').addEventListener('input',e=>{const v=num2(e.target.value);if(v>0)setK(v/baseN,'n');else if(!e.target.value.trim())setK(1,'n');});
+  $('scK').addEventListener('input',e=>{const v=num2(e.target.value);if(v>0)setK(v,'k');else if(!e.target.value.trim())setK(1,'k');});
   if($('scSub'))$('scSub').addEventListener('change',apply);
-  $('scReset').addEventListener('click',()=>setT([]));
-  setT([]);
+  $('scReset').addEventListener('click',()=>setK(1));
+  setK(1);
 }
 function buildPrintHTML(r){
   const date=new Date().toLocaleDateString('fr-FR',{month:'long',year:'numeric'});
@@ -1082,7 +1085,7 @@ body.with-subs .page.sub{break-before:page;}
 .bar .sc-quick button.on{background:#fff;color:#0F4D35;border-color:#fff;}
 .sc-field{display:flex;align-items:center;gap:4px;}
 .sc-help{flex-basis:100%;text-align:center;font-size:11px;opacity:.75;font-weight:400;}
-.sc-field input{width:150px;font:500 14px 'DM Sans',sans-serif;padding:6px 8px;border-radius:8px;border:none;text-align:center;color:#0F4D35;}
+.sc-field input{width:72px;font:500 14px 'DM Sans',sans-serif;padding:6px 8px;border-radius:8px;border:none;text-align:center;color:#0F4D35;}
 .sc-chk{display:flex;align-items:center;gap:5px;cursor:pointer;}
 .bar button.sc-reset{padding:6px 12px;font-size:12px;}
 .sc-note{display:none;margin:3mm auto 0;font-size:8.5pt;font-weight:500;color:#B07A2A;border:0.6pt solid #E3CFA8;background:#FBF6EC;border-radius:20px;padding:1mm 4mm;width:max-content;max-width:100%;}
@@ -1104,7 +1107,8 @@ b.sc-scaled{color:#0F4D35;}
   <div class="scale">
     <span class="sc-lbl" id="scLbl">Portions</span>
     <div class="sc-quick" id="scQuick"></div>
-    <label class="sc-field"><input type="text" id="scN" inputmode="decimal" placeholder="ex. 10, 15, 20"><span id="scNU"></span></label>
+    <label class="sc-field" id="scNWrap"><input type="text" id="scN" inputmode="decimal" placeholder="ex. 10"><span id="scNU"></span></label>
+    <label class="sc-field">×<input type="text" id="scK" inputmode="decimal" placeholder="1"></label>
     ${subs.length?`<label class="sc-chk"><input type="checkbox" id="scSub" checked> Adapter aussi les bases</label>`:''}
     <button class="ghost sc-reset" id="scReset">Recette d'origine</button>
     <div class="sc-help" id="scHelp"></div>
