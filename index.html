@@ -849,6 +849,16 @@ function parseYield(v){
   if(!m)return null;const n=parseFloat(m[1].replace(',','.'));
   return n>0?{n,rest:m[2].replace(/^\s*[-–à]\s*\d+(?:[.,]\d+)?/,'')}:null;
 }
+// Quantité écrite dans le nom (« Beurre 75 g », « 250 g de farine ») alors que la case Qté est vide → on la sépare pour l'impression
+const ING_NUM="\\d+(?:[.,]\\d+)?(?:\\s*(?:-|–|à)\\s*\\d+(?:[.,]\\d+)?)?|\\d+\\s*\\/\\s*\\d+|\\d*\\s*[½¼¾⅓⅔]";
+const ING_UNIT="g|grs?\\.?|grammes?|kg|mg|ml|cl|dl|l|unités?|pièces?|pcs?|pincées?|feuilles?|gousses?|bottes?|branches?|brins?|tranches?|sachets?|gouttes?|c\\.?\\s?à\\s?[sc]\\.?|c\\.a\\.[sc]\\.?|cuill[\\wèé.]*(?:\\s+à\\s+(?:soupe|café))?";
+function splitIngName(i){
+  if(!i||i.sec||String(i.qty||'').trim())return i;
+  const n=String(i.name||'').trim();let m;
+  if((m=n.match(new RegExp('^(.+?)\\s+('+ING_NUM+')\\s*('+ING_UNIT+')?\\.?$','i'))))return Object.assign({},i,{name:m[1].trim(),qty:m[2].replace(/\s+/g,''),unit:m[3]||i.unit||''});
+  if((m=n.match(new RegExp('^('+ING_NUM+')\\s*('+ING_UNIT+')?\\.?\\s+(?:de\\s+|d[\'’]\\s*)?(.+)$','i'))))return Object.assign({},i,{name:m[3].trim().replace(/^./,c=>c.toUpperCase()),qty:m[1].replace(/\s+/g,''),unit:m[2]||i.unit||''});
+  return i;
+}
 // Signature en pied de fiche imprimée
 const AUTEUR_FICHE={nom:'Nicolas Escalante',mail:'n.escalanteperez@futuroscope.fr'};
 // Notes imprimées : sans la source, les liens ni les comptes Instagram
@@ -886,7 +896,7 @@ function printPageHTML(r,date,parentName){
     f.difficulte?['Difficulté',f.difficulte]:null
   ].filter(Boolean);
   const metaHTML=meta.length?`<div class="meta">${meta.map(([k,v,c])=>`<div><span>${esc(k)}</span><b${c?` class="${c}" data-o="${esc(v)}"`:''}>${esc(v)}</b></div>`).join('')}</div>`:'';
-  const ings=(r.ingredients||[]).filter(i=>(i.name||'').trim()||(i.qty||'').toString().trim());
+  const ings=(r.ingredients||[]).map(splitIngName).filter(i=>(i.name||'').trim()||(i.qty||'').toString().trim());
   const ingHTML=ings.map(i=>{if(i.sec)return `<tr class="isec"><td colspan="2">${esc((i.name||'').replace(/^—\s*|\s*—$/g,''))}</td></tr>`;const q=((i.qty||'')+' '+(i.unit||'')).trim();return `<tr><td class="in">${esc(i.name)}</td><td class="q0 sc-q" data-q="${esc(i.qty||'')}" data-u="${esc(i.unit||'')}">${esc(q)}</td></tr>`;}).join('');
   const steps=(r.steps||[]).filter(s=>(s||'').trim());
   const stepHTML=steps.length>1
@@ -941,11 +951,12 @@ function printScaler(){
   }
   function fmt(v){const a=Math.abs(v);const d=a>=100?0:a>=10?1:a>=1?2:3;return v.toLocaleString('fr-FR',{maximumFractionDigits:d});}
   function conv(vals,u){
-    const k=u.trim().toLowerCase(),mx=Math.max(...vals);
-    if(k==='g'||k==='gr'){if(mx>=1000)return [vals.map(x=>x/1000),'kg'];}
+    const k=u.trim().toLowerCase().replace(/\.$/,'').replace(/^grs?$/,'g').replace(/^grammes?$/,'g'),mx=Math.max(...vals);
+    if(k==='g'){if(mx>=1000)return [vals.map(x=>x/1000),'kg'];}
     else if(k==='kg'){if(mx<1)return [vals.map(x=>x*1000),'g'];}
     else if(k==='ml'){if(mx>=1000)return [vals.map(x=>x/1000),'L'];}
     else if(k==='cl'){if(mx>=100)return [vals.map(x=>x/100),'L'];if(mx<1)return [vals.map(x=>x*10),'ml'];}
+    else if(k==='dl'){if(mx>=10)return [vals.map(x=>x/10),'L'];}
     else if(k==='l'){if(mx<1)return [vals.map(x=>x*100),'cl'];}
     return [vals,u];
   }
