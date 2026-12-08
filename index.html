@@ -849,6 +849,19 @@ function parseYield(v){
   if(!m)return null;const n=parseFloat(m[1].replace(',','.'));
   return n>0?{n,rest:m[2].replace(/^\s*[-–à]\s*\d+(?:[.,]\d+)?/,'')}:null;
 }
+// Signature en pied de fiche imprimée
+const AUTEUR_FICHE={nom:'Nicolas Escalante',mail:'n.escalanteperez@futuroscope.fr'};
+// Notes imprimées : sans la source, les liens ni les comptes Instagram
+function printNotes(t){
+  return String(t||'').split('\n')
+    .filter(l=>!/^\s*(source|lien|origine|vidéo|video|crédit|credit)s?\s*:/i.test(l))
+    .map(l=>l.replace(/(?:https?:\/\/)?(?:www\.)?(?:instagram\.com|instagr\.am|youtu\.?be(?:\.com)?|tiktok\.com)\/\S*/gi,'')
+             .replace(/https?:\/\/\S+/gi,'')
+             .replace(/\s*\(?@[\w.]+\)?/g,'')
+             .replace(/\s+([,.])(?=\s|$)/g,'$1').replace(/\s{2,}/g,' ').trimEnd())
+    .filter(l=>l.trim()&&!/^[\s—–\-:·]*$/.test(l))
+    .join('\n').trim();
+}
 function printPageHTML(r,date,parentName){
   const f=r.fiche||{};
   const univ=univOf(r);
@@ -857,8 +870,7 @@ function printPageHTML(r,date,parentName){
     f.portions?[(r.type==='base'?'Rendement':'Portions'),f.portions,'sc-port']:null,
     f.temps_prep?['Préparation',f.temps_prep]:null,
     f.temps_cuisson?['Cuisson',f.temps_cuisson]:null,
-    f.difficulte?['Difficulté',f.difficulte]:null,
-    f.origine?['Origine',f.origine]:null
+    f.difficulte?['Difficulté',f.difficulte]:null
   ].filter(Boolean);
   const metaHTML=meta.length?`<div class="meta">${meta.map(([k,v,c])=>`<div><span>${esc(k)}</span><b${c?` class="${c}" data-o="${esc(v)}"`:''}>${esc(v)}</b></div>`).join('')}</div>`:'';
   const ings=(r.ingredients||[]).filter(i=>(i.name||'').trim()||(i.qty||'').toString().trim());
@@ -869,7 +881,7 @@ function printPageHTML(r,date,parentName){
     :`<p class="step1">${esc(steps[0]||'')}</p>`;
   const treeP=(ids,seen)=>{const its=ids.map(getItem).filter(b=>b&&!seen.has(b.id));if(!its.length)return '';return `<ul class="bases">${its.map(b=>`<li><span class="dash">–</span><span>${esc(b.name)}${treeP(b.bases||[],new Set([...seen,b.id]))}</span></li>`).join('')}</ul>`;};
   const basesHTML=(r.bases||[]).some(getItem)?`<h2>${r.type==='base'?'Sous-bases utilisées':'Bases utilisées'}</h2>${treeP(r.bases||[],new Set([r.id]))}`:'';
-  const notes=(r.notes||'').trim();
+  const notes=printNotes(r.notes);
   const photo=r.photo?`<div class="photo"><img src="${r.photo}" alt=""></div>`:'';
   const y=parseYield(f.portions);
   return `<div class="page" data-type="${r.type}" data-n="${y?y.n:''}" data-pu="${y?esc(y.rest):''}">
@@ -890,7 +902,7 @@ function printPageHTML(r,date,parentName){
   <h2>Progression</h2>
   ${stepHTML}
   <div class="foot"><hr><div class="row">
-    <div><div class="t">Livret de Recettes Artisan</div><div class="i">Fiche technique · ${esc(date)}</div></div>
+    <div><div class="t">Fiche technique · ${esc(AUTEUR_FICHE.nom)}</div><div class="i">${esc(AUTEUR_FICHE.mail)} · ${esc(date)}</div></div>
     <div class="u">${UNIV_LBL[univ]}${r.type==='base'?' · Base':''}</div>
   </div></div>
 </div>`;
@@ -938,7 +950,7 @@ function printScaler(){
       if(port)port.textContent=(same||!n)?port.dataset.o:fmt(n*kk)+(p.dataset.pu||'');
       const note=p.querySelector('.sc-note');
       if(note){note.classList.toggle('on',!same);
-        note.textContent=same?'':(n?'Quantités calculées pour '+fmt(n*kk)+lu+' · fiche d’origine : '+fmt(n)+lu+' · coefficient ×'+fmt(kk):'Quantités multipliées par '+fmt(kk));}
+        note.textContent=same?'':(n?'Quantités calculées pour '+fmt(n*kk)+lu+' · recette initiale : '+fmt(n)+lu+' · coefficient ×'+fmt(kk):'Quantités multipliées par '+fmt(kk));}
     });
     document.querySelectorAll('#scQuick button').forEach(btn=>btn.classList.toggle('on',Math.abs(parseFloat(btn.dataset.v)-(baseN?baseN*k:k))<1e-9));
   }
