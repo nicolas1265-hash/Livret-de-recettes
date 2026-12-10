@@ -28,6 +28,16 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min
 .tbtn{display:flex;align-items:center;gap:5px;padding:7px 14px;font-size:12px;font-weight:500;border:0.5px solid rgba(255,255,255,0.25);border-radius:50px;cursor:pointer;background:rgba(255,255,255,0.12);color:rgba(255,255,255,0.9);white-space:nowrap;font-family:'DM Sans',sans-serif;backdrop-filter:blur(4px);}
 .tbtn:hover{background:rgba(255,255,255,0.22);}
 .tbtn.green{border-color:rgba(255,255,255,0.5);background:rgba(255,255,255,0.2);color:#fff;}
+.tbtn.due{border-color:#E8C77A;color:#fff;box-shadow:0 0 0 2px rgba(232,199,122,0.45);}
+.bk-status{font-size:12px;color:var(--text2);background:var(--bg2);border-radius:var(--r);padding:9px 12px;margin-bottom:12px;line-height:1.5;}
+.bk-main{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;padding:12px;font-size:14px;font-weight:500;background:var(--text);color:var(--bg);border:none;border-radius:var(--r);cursor:pointer;font-family:'DM Sans',sans-serif;margin-bottom:8px;}
+.bk-main:disabled{opacity:.6;cursor:wait;}
+.bk-sec{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;padding:10px;font-size:13px;font-weight:500;border:1.5px dashed var(--gb);border-radius:var(--r);background:var(--gl);color:var(--gd);cursor:pointer;font-family:'DM Sans',sans-serif;margin-bottom:8px;}
+.bk-item{border:0.5px solid var(--border);border-radius:var(--r);padding:9px 11px;margin-bottom:6px;font-size:13px;}
+.bk-item small{display:block;color:var(--text3);font-size:11px;margin-top:2px;}
+.bk-item .bk-acts{display:flex;gap:6px;margin-top:7px;}
+.bk-item .bk-acts button{flex:1;padding:6px 8px;font-size:12px;border:0.5px solid var(--border2);border-radius:var(--r);background:var(--bg2);color:var(--text);cursor:pointer;font-family:'DM Sans',sans-serif;}
+.bk-item .bk-acts button.danger{color:#B23B3A;border-color:rgba(226,75,74,0.4);}
 
 .tabs-wrap{padding:12px 16px 0;display:flex;border-bottom:0.5px solid var(--border);gap:4px;}
 .tab{padding:8px 20px;font-size:13px;font-weight:500;cursor:pointer;background:transparent;color:var(--text2);border:none;border-bottom:2px solid transparent;margin-bottom:-0.5px;font-family:'DM Sans',sans-serif;letter-spacing:0.01em;}
@@ -234,6 +244,7 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min
   <div class="hero-sub">Fiches techniques · Bases · Import IA</div>
   <div class="hero-actions">
     <button class="tbtn" id="driveBtn" onclick="handleDrive()"><i class="ti ti-brand-google-drive"></i> <span id="driveLbl">Drive</span></button>
+    <button class="tbtn" id="bkBtn" onclick="openBackup()"><i class="ti ti-shield-lock"></i> <span id="bkLbl">Sauvegarde</span></button>
   </div>
 </div>
 
@@ -292,6 +303,28 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min
     <div class="sheet-actions">
       <button class="btn-del" onclick="closeAdd()">Annuler</button>
       <button class="btn-save" onclick="confirmAdd()">Créer</button>
+    </div>
+  </div>
+</div>
+
+<!-- SAUVEGARDE PERSONNELLE -->
+<div class="overlay" id="backupSheet">
+  <div class="sheet">
+    <div class="handle"></div>
+    <h2><i class="ti ti-shield-lock" style="font-size:20px;vertical-align:-3px;margin-right:6px"></i>Sauvegarde personnelle</h2>
+    <p>Une copie complète du livret est enregistrée sur <b>votre compte Google personnel</b> (pas le compte de l'équipe). Personne d'autre n'y a accès. À faire depuis votre téléphone ou votre ordinateur, pas depuis un appareil partagé.</p>
+    <div class="bk-status" id="bkStatus"></div>
+    <button class="bk-main" id="bkSaveBtn" onclick="bkBackup()"><i class="ti ti-cloud-upload"></i> Sauvegarder maintenant</button>
+    <button class="bk-sec" onclick="bkShowList()"><i class="ti ti-history"></i> Restaurer une sauvegarde…</button>
+    <div id="bkList"></div>
+    <button class="btn-link" onclick="bkChangeAccount()"><i class="ti ti-user-circle"></i> Utiliser un autre compte Google</button>
+    <div class="sheet-lbl" style="margin-top:16px">Sans Google</div>
+    <div style="display:flex;gap:8px;margin-bottom:8px;">
+      <button class="bk-sec" style="flex:1;margin:0" onclick="exportDB()"><i class="ti ti-download"></i> Télécharger un fichier</button>
+      <label class="bk-sec" style="flex:1;margin:0"><i class="ti ti-upload"></i> Importer un fichier<input type="file" accept=".json,application/json" onchange="importDB(this)" style="display:none"></label>
+    </div>
+    <div class="sheet-actions">
+      <button class="btn-del" onclick="closeBackup()">Fermer</button>
     </div>
   </div>
 </div>
@@ -511,7 +544,7 @@ function importDB(input){
       imp.bases.forEach(b=>{if(!mb.find(x=>x.id===b.id))mb.push(b);});
       db={recettes:mr,bases:mb};
       nextId=Math.max(...db.recettes.map(r=>r.id),...db.bases.map(b=>b.id),0)+1;
-      saveLocal(); renderAll();
+      save(); renderAll();
       alert('✓ Import réussi — '+imp.recettes.length+' recette(s), '+imp.bases.length+' base(s)');
     }catch(e){alert('Erreur — fichier invalide');}
   };
@@ -1434,6 +1467,168 @@ async function saveToDrive(){
 }
 function saveLocal(){localStorage.setItem('rdb5',JSON.stringify(db));}
 function save(){saveLocal();if(gToken&&driveFileId)saveToDrive();}
+
+// ─── SAUVEGARDE PERSONNELLE (compte Google perso, séparé du compte équipe) ───
+// Scope drive.file : l'appli ne voit que les fichiers qu'elle a elle-même créés dans ce Drive perso.
+const BK_SCOPE='https://www.googleapis.com/auth/drive.file';
+const BK_FOLDER='Livret de Recettes - Sauvegardes';
+const BK_DUE_DAYS=3;
+let bkToken=null,bkTokenExp=0,bkFolderId=null,bkBusy=false;
+function bkGet(k){try{return localStorage.getItem(k);}catch(e){return null;}}
+function bkSet(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v);}catch(e){}}
+function bkGIS(){
+  if(window.google&&google.accounts&&google.accounts.oauth2)return Promise.resolve();
+  return new Promise((res,rej)=>{
+    let s=document.querySelector('script[src*="accounts.google.com/gsi/client"]');
+    if(!s){s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';document.head.appendChild(s);}
+    s.addEventListener('load',()=>res());s.addEventListener('error',()=>rej(new Error('Google inaccessible')));
+  });
+}
+function openBackup(){
+  bkGIS().catch(()=>{}); // pré-charge Google pour que la fenêtre de connexion ne soit pas bloquée
+  document.getElementById('bkList').innerHTML='';
+  bkRenderStatus();
+  document.getElementById('backupSheet').classList.add('open');
+}
+function closeBackup(){document.getElementById('backupSheet').classList.remove('open');}
+function bkAgo(ts){
+  const m=Math.round((Date.now()-ts)/60000);
+  if(m<2)return "à l'instant";if(m<60)return 'il y a '+m+' min';
+  const h=Math.round(m/60);if(h<24)return 'il y a '+h+' h';
+  const d=Math.round(h/24);return 'il y a '+d+' jour'+(d>1?'s':'');
+}
+function bkRenderStatus(){
+  const email=bkGet('bk_email'),last=+bkGet('bk_last')||0;
+  const st=document.getElementById('bkStatus');
+  if(st)st.innerHTML=email
+    ?`Compte : <b>${esc(email)}</b><br>Dernière sauvegarde : ${last?bkAgo(last)+' ('+new Date(last).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'})+')':'jamais'}`
+    :`Aucun compte personnel configuré sur cet appareil.<br>Au premier clic, choisissez <b>votre</b> compte Google.`;
+  const btn=document.getElementById('bkBtn'),lbl=document.getElementById('bkLbl');
+  const due=email&&(!last||Date.now()-last>BK_DUE_DAYS*864e5);
+  if(btn)btn.classList.toggle('due',!!due);
+  if(lbl)lbl.textContent=due?'Sauvegarde !':'Sauvegarde';
+}
+// Doit être appelé directement depuis un clic (sinon le navigateur bloque la fenêtre Google)
+function bkAuth(selectAccount){
+  if(!selectAccount&&bkToken&&Date.now()<bkTokenExp)return Promise.resolve(bkToken);
+  if(!(window.google&&google.accounts&&google.accounts.oauth2)){
+    bkGIS().catch(()=>{});
+    return Promise.reject(new Error('Connexion Google en cours de chargement, réessayez dans 2 secondes'));
+  }
+  return new Promise((res,rej)=>{
+    const client=google.accounts.oauth2.initTokenClient({
+      client_id:GOOGLE_CLIENT_ID,scope:BK_SCOPE,
+      callback:r=>{
+        if(r.error)return rej(new Error('Connexion refusée ('+r.error+')'));
+        bkToken=r.access_token;bkTokenExp=Date.now()+((+r.expires_in||3600)-60)*1000;res(bkToken);
+      },
+      error_callback:e=>rej(new Error(e&&e.type==='popup_closed'?'Fenêtre Google fermée':'Connexion Google annulée'))
+    });
+    const hint=bkGet('bk_email');
+    client.requestAccessToken(selectAccount||!hint?{prompt:'select_account'}:{prompt:'',login_hint:hint});
+  });
+}
+async function bkApi(url,opt={}){
+  opt.headers=Object.assign({Authorization:'Bearer '+bkToken},opt.headers||{});
+  const r=await fetch(url,opt);
+  if(!r.ok){if(r.status===401)bkToken=null;throw new Error('Drive a répondu '+r.status);}
+  return r;
+}
+async function bkWhoAmI(){
+  try{
+    const a=await (await bkApi('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)')).json();
+    if(a.user&&a.user.emailAddress){
+      if(a.user.emailAddress!==bkGet('bk_email')){bkFolderId=null;bkSet('bk_last',null);}
+      bkSet('bk_email',a.user.emailAddress);
+    }
+  }catch(e){}
+}
+async function bkFolder(){
+  if(bkFolderId)return bkFolderId;
+  const q=encodeURIComponent(`name='${BK_FOLDER}' and mimeType='application/vnd.google-apps.folder' and trashed=false`);
+  const l=await (await bkApi(`https://www.googleapis.com/drive/v3/files?q=${q}&spaces=drive&fields=files(id)`)).json();
+  if(l.files&&l.files.length)return bkFolderId=l.files[0].id;
+  const c=await (await bkApi('https://www.googleapis.com/drive/v3/files?fields=id',{
+    method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({name:BK_FOLDER,mimeType:'application/vnd.google-apps.folder'})
+  })).json();
+  return bkFolderId=c.id;
+}
+async function bkUpload(prefix){
+  const fid=await bkFolder();
+  const d=new Date(),p=n=>String(n).padStart(2,'0');
+  const name=`${prefix||'Livret-sauvegarde'}-${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}_${p(d.getHours())}h${p(d.getMinutes())}.json`;
+  const meta={name,parents:[fid],mimeType:'application/json',description:db.recettes.length+' recettes · '+db.bases.length+' bases'};
+  const data=new Blob([JSON.stringify(db)],{type:'application/json'});
+  if(data.size<4.5e6){
+    const b='bk'+Date.now();
+    const body=new Blob([`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${b}\r\nContent-Type: application/json\r\n\r\n`,data,`\r\n--${b}--`]);
+    await bkApi('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+b},body});
+  }else{ // gros livret (photos) : envoi en deux temps
+    const init=await bkApi('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id',{method:'POST',headers:{'Content-Type':'application/json; charset=UTF-8'},body:JSON.stringify(meta)});
+    const loc=init.headers.get('Location');if(!loc)throw new Error("Envoi impossible (fichier trop gros)");
+    const r=await fetch(loc,{method:'PUT',headers:{'Content-Type':'application/json'},body:data});
+    if(!r.ok)throw new Error('Drive a répondu '+r.status);
+  }
+  bkSet('bk_last',String(Date.now()));
+  return name;
+}
+function bkSetBusy(on,label){
+  bkBusy=on;const b=document.getElementById('bkSaveBtn');
+  if(b){b.disabled=on;b.innerHTML=on?'<i class="ti ti-loader-2"></i> '+label:'<i class="ti ti-cloud-upload"></i> Sauvegarder maintenant';}
+}
+function bkBackup(selectAccount){
+  if(bkBusy)return;
+  bkAuth(selectAccount).then(async()=>{
+    bkSetBusy(true,'Sauvegarde en cours…');
+    await bkWhoAmI();
+    await bkUpload();
+    bkRenderStatus();
+    showToast('✓ Sauvegardé sur '+(bkGet('bk_email')||'votre Drive')+' — '+db.recettes.length+' recettes, '+db.bases.length+' bases',3500);
+  }).catch(e=>showToast('Sauvegarde : '+e.message,4000)).finally(()=>bkSetBusy(false));
+}
+function bkChangeAccount(){bkToken=null;bkFolderId=null;bkBackup(true);}
+function bkShowList(){
+  const box=document.getElementById('bkList');
+  bkAuth(false).then(async()=>{
+    box.innerHTML='<div class="bk-status">Chargement des sauvegardes…</div>';
+    await bkWhoAmI();bkRenderStatus();
+    const fid=await bkFolder();
+    const q=encodeURIComponent(`'${fid}' in parents and trashed=false`);
+    const l=await (await bkApi(`https://www.googleapis.com/drive/v3/files?q=${q}&orderBy=${encodeURIComponent('createdTime desc')}&pageSize=60&fields=files(id,name,createdTime,description)`)).json();
+    const f=l.files||[];
+    if(!f.length){box.innerHTML='<div class="bk-status">Aucune sauvegarde trouvée sur ce compte.</div>';return;}
+    box.innerHTML=f.map(x=>`<div class="bk-item"><b>${esc(new Date(x.createdTime).toLocaleString('fr-FR',{dateStyle:'full',timeStyle:'short'}))}</b>
+      <small>${esc(x.description||x.name)}${x.name.startsWith('Avant-restauration')?' · copie automatique avant restauration':''}</small>
+      <div class="bk-acts"><button onclick="bkRestore('${x.id}','merge')"><i class="ti ti-arrow-back-up"></i> Récupérer les fiches manquantes</button>
+      <button class="danger" onclick="bkRestore('${x.id}','replace')"><i class="ti ti-replace"></i> Tout remplacer</button></div></div>`).join('');
+  }).catch(e=>{box.innerHTML='';showToast('Sauvegarde : '+e.message,4000);});
+}
+async function bkRestore(id,mode){
+  const msg=mode==='replace'
+    ?"Remplacer TOUT le livret par cette sauvegarde ?\n\nLes modifications faites depuis seront perdues (une copie de l'état actuel est enregistrée sur votre Drive juste avant)."
+    :"Remettre dans le livret toutes les fiches de cette sauvegarde qui ont disparu ?\n\nLes fiches existantes ne sont pas touchées.";
+  if(!confirm(msg))return;
+  try{
+    showToast('Restauration en cours…');
+    const data=await (await bkApi(`https://www.googleapis.com/drive/v3/files/${id}?alt=media`)).json();
+    if(!Array.isArray(data.recettes)||!Array.isArray(data.bases))throw new Error('fichier de sauvegarde invalide');
+    let n;
+    if(mode==='replace'){
+      await bkUpload('Avant-restauration');
+      db={recettes:data.recettes,bases:data.bases};n=db.recettes.length+db.bases.length;
+    }else{
+      const ids=new Set([...db.recettes,...db.bases].map(r=>r.id));n=0;
+      data.recettes.forEach(r=>{if(!ids.has(r.id)){db.recettes.push(r);n++;}});
+      data.bases.forEach(b=>{if(!ids.has(b.id)){db.bases.push(b);n++;}});
+    }
+    nextId=Math.max(...db.recettes.map(r=>r.id),...db.bases.map(b=>b.id),0)+1;
+    save();renderAll();bkRenderStatus();
+    const team=gToken&&driveFileId?' — envoyé au Drive de l\'équipe':' — appuyez sur « Drive » pour l\'envoyer à l\'équipe';
+    showToast(mode==='replace'?'✓ Livret restauré ('+n+' fiches)'+team:(n?'✓ '+n+' fiche(s) récupérée(s)'+team:'Aucune fiche manquante : rien à récupérer'),5000);
+  }catch(e){showToast('Restauration : '+e.message,4000);}
+}
+bkRenderStatus();
 
 let toastTimer=null;
 function showToast(msg,dur=0){
